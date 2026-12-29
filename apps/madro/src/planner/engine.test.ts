@@ -5,7 +5,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
-import { cannotEat, dislikes, planWeek, swapDay, type Dish, type Person, type PlanInput } from './engine.ts';
+import {
+  cannotEat,
+  chooseDish,
+  dishFit,
+  dislikes,
+  planWeek,
+  swapDay,
+  swapOptions,
+  type Dish,
+  type Person,
+  type PlanInput,
+} from './engine.ts';
 
 const catalog: Dish[] = JSON.parse(
   readFileSync(new URL('../../../../supabase/catalog/startkatalog.json', import.meta.url), 'utf8'),
@@ -212,5 +223,83 @@ describe('byt ret', () => {
   test('respekterer stadig hensyn', () => {
     const swapped = swapDay(input, plan, '2026-10-30');
     assert.ok(!dislikes(toddlerFamily[0], dish(swapped[4].dishId)));
+  });
+});
+
+describe('vælg selv ved byt', () => {
+  const input = base({ busyDays: [2, 4] });
+  const plan = planWeek(input);
+
+  test('giver tre forskellige forslag, som ikke er i ugen og passer til alle', () => {
+    const options = swapOptions(input, plan, '2026-10-27');
+    assert.equal(options.length, 3);
+    assert.equal(new Set(options.map((o) => o.dishId)).size, 3);
+    for (const o of options) {
+      assert.ok(!plan.some((d) => d.dishId === o.dishId), 'ikke i ugen');
+      assert.equal(dish(o.dishId).effort, 'hurtig', 'tirsdag er travl');
+      assert.ok(!toddlerFamily.some((p) => cannotEat(p, dish(o.dishId)) || dislikes(p, dish(o.dishId))));
+    }
+  });
+
+  test('det første forslag er det samme som et tilfældigt byt', () => {
+    const [first] = swapOptions(input, plan, '2026-10-28', 3, 1);
+    assert.equal(swapDay(input, plan, '2026-10-28', 1)[2].dishId, first.dishId);
+  });
+
+  test('en ny runde giver andre forslag', () => {
+    const a = swapOptions(input, plan, '2026-10-28', 3, 0).map((o) => o.dishId);
+    const b = swapOptions(input, plan, '2026-10-28', 3, 7).map((o) => o.dishId);
+    assert.notDeepEqual(a, b);
+  });
+
+  test('ingen forslag på en dag, hvor ingen spiser hjemme', () => {
+    const away = base({ persons: shareFamily.map((p) => ({ ...p, away_days: [1] })) });
+    assert.deepEqual(swapOptions(away, planWeek(away), OCTOBER), []);
+  });
+
+  test('en valgt ret sættes på dagen, og resten af ugen står', () => {
+    const own = catalog.find((d) => !plan.some((p) => p.dishId === d.id))!;
+    const chosen = chooseDish(input, plan, '2026-10-29', own.id);
+    assert.equal(chosen[3].dishId, own.id);
+    assert.deepEqual(chosen[3].eaters, plan[3].eaters);
+    assert.deepEqual(chosen.filter((_, i) => i !== 3), plan.filter((_, i) => i !== 3));
+  });
+
+  test('en ukendt ret ændrer ikke planen', () => {
+    assert.deepEqual(chooseDish(input, plan, '2026-10-29', 'findes-ikke'), plan);
+  });
+
+  test('dishFit skelner mellem allergi og smag', () => {
+    const salmon = catalog.find((d) => d.protein_tags.includes('laks') && d.allergens.includes('fisk'))!;
+    const fit = dishFit(salmon, [person('Far', { dislikes: ['laks'] }), person('Barn', { allergies: ['fisk'] }), person('Mor')]);
+    assert.deepEqual(fit.allergic.map((p) => p.id), ['Barn']);
+    assert.deepEqual(fit.disliked.map((p) => p.id), ['Far']);
+  });
+});
+
+describe('tommel op og ned', () => {
+  const plan = planWeek(base({}));
+  const first = plan[0].dishId!;
+
+  test('en tommel ned fra en ved bordet holder retten ude af næste uge', () => {
+    const next = planWeek(base({ seed: 'naeste', ratings: [{ dishId: first, personId: 'Mor', rating: -1 }] }));
+    assert.ok(!next.some((d) => d.dishId === first));
+  });
+
+  test('en tommel op giver begrundelsen "kunne lide"', () => {
+    const ratings = plan.filter((d) => d.dishId).map((d) => ({ dishId: d.dishId!, personId: 'Storebror', rating: 1 as const }));
+    const again = planWeek(base({ ratings }));
+    const liked = again.filter((d) => d.reasons.includes('kunne_lide'));
+    assert.ok(liked.length > 0);
+    for (const d of liked) assert.ok(ratings.some((r) => r.dishId === d.dishId));
+  });
+
+  test('tomler fra en, der ikke spiser med den dag, tæller ikke', () => {
+    const input = base({ persons: shareFamily, ratings: [] });
+    const p = planWeek(input);
+    // Barnet er væk mandag. Barnets tommel ned for mandagens ret flytter den ikke.
+    const monday = p[0].dishId!;
+    const rated = planWeek({ ...input, ratings: [{ dishId: monday, personId: 'Barn', rating: -1 }] });
+    assert.equal(rated[0].dishId, monday);
   });
 });

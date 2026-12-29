@@ -7,6 +7,7 @@ import { Chip, ChipRow } from '@/components/chip';
 import { Screen } from '@/components/screen';
 import { ShoppingRow } from '@/components/shopping-row';
 import { TextField } from '@/components/text-field';
+import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -57,7 +58,7 @@ export function Shopping() {
 
   return (
     <Screen tabs>
-      <ThemedText type="large">Indkøb</ThemedText>
+      <TabHeader title="Indkøb" />
 
       <ChipRow>
         <Chip label="Denne uge" selected={weekStart === thisWeek} onPress={() => setWeekStart(thisWeek)} />

@@ -2,7 +2,9 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
 import { errorText } from '@/lib/errors';
+import { fetchRatings } from '@/lib/household';
 import {
+  agreeWeekPlan,
   fetchDishes,
   fetchPersons,
   fetchRecentDishIds,
@@ -12,8 +14,17 @@ import {
   type FamilyMember,
   type WeekPlan,
 } from '@/lib/meal-plan';
-import { planWeek, swapDay, type PlanInput } from '@/planner/engine';
+import {
+  chooseDish,
+  planWeek,
+  swapDay,
+  swapOptions,
+  type PlanInput,
+  type Rating,
+  type SwapOption,
+} from '@/planner/engine';
 import { useHousehold } from '@/providers/household';
+import { useSession } from '@/providers/session';
 
 type MealPlanState = {
   persons: FamilyMember[];
@@ -22,20 +33,28 @@ type MealPlanState = {
   loading: boolean;
   saving: boolean;
   error: string | null;
-  /** Laver og gemmer en ny plan for ugen. */
+  /** Laver og gemmer en ny plan for ugen. Den er et forslag, til familien siger ja. */
   makePlan: (busyDays: number[]) => Promise<void>;
-  /** Bytter retten på én dag og gemmer planen. */
+  /** Bytter retten på én dag til motorens næste forslag og gemmer planen. */
   swap: (date: string) => Promise<void>;
+  /** Forslag til en anden ret på én dag. round giver en ny runde. */
+  options: (date: string, round?: number) => SwapOption[];
+  /** Sætter en ret, familien selv har valgt, på én dag. Returnerer true, når den er gemt. */
+  choose: (date: string, dishId: string) => Promise<boolean>;
+  /** "Det gør vi": ugen er aftalt. */
+  agree: () => Promise<void>;
 };
 
 /** Ugens plan for husstanden. Hentes igen, hver gang skærmen kommer i fokus. */
 export function useMealPlan(weekStart: string): MealPlanState {
   const { household } = useHousehold();
   const householdId = household?.id;
+  const userId = useSession().session?.user.id;
   const [persons, setPersons] = useState<FamilyMember[]>([]);
   const [dishes, setDishes] = useState<Map<string, CatalogDish>>(new Map());
   const [plan, setPlan] = useState<WeekPlan | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
+  const [ratings, setRatings] = useState<Rating[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,13 +70,16 @@ export function useMealPlan(weekStart: string): MealPlanState {
         fetchDishes(),
         fetchWeekPlan(householdId, weekStart),
         fetchRecentDishIds(householdId, weekStart),
+        // Uden tomler laves planen stadig, så en fejl her stopper ikke resten.
+        fetchRatings(householdId).catch(() => []),
       ])
-        .then(([p, d, w, r]) => {
+        .then(([p, d, w, r, t]) => {
           if (!current) return;
           setPersons(p);
           setDishes(new Map(d.map((dish) => [dish.id, dish])));
           setPlan(w);
           setRecent(r);
+          setRatings(t);
           setError(null);
         })
         .catch((e) => current && setError(errorText(e)))
@@ -75,23 +97,26 @@ export function useMealPlan(weekStart: string): MealPlanState {
       persons,
       busyDays,
       recentDishIds: recent,
+      ratings,
       seed,
     }),
-    [weekStart, dishes, persons, recent],
+    [weekStart, dishes, persons, recent, ratings],
   );
 
   const save = useCallback(
-    async (next: WeekPlan) => {
-      if (!householdId) return;
+    async (next: WeekPlan, proposal: boolean): Promise<boolean> => {
+      if (!householdId) return false;
       const previous = plan;
       setPlan(next);
       setSaving(true);
       setError(null);
       try {
-        await saveWeekPlan(householdId, next);
+        await saveWeekPlan(householdId, next, proposal);
+        return true;
       } catch (e) {
         setPlan(previous);
         setError(errorText(e));
+        return false;
       } finally {
         setSaving(false);
       }
@@ -103,7 +128,10 @@ export function useMealPlan(weekStart: string): MealPlanState {
     async (busyDays: number[]) => {
       // Første plan for en uge er altid den samme. En ny plan for samme uge giver nye forslag.
       const seed = plan ? `${householdId}|${weekStart}|${Date.now()}` : `${householdId}|${weekStart}`;
-      await save({ weekStart, busyDays, days: planWeek(input(busyDays, seed)) });
+      await save(
+        { weekStart, busyDays, days: planWeek(input(busyDays, seed)), agreedAt: null, agreedBy: null },
+        true,
+      );
     },
     [householdId, weekStart, plan, input, save],
   );
@@ -113,10 +141,42 @@ export function useMealPlan(weekStart: string): MealPlanState {
       if (!plan) return;
       swaps.current += 1;
       const seed = `${householdId}|${weekStart}|${Date.now()}`;
-      await save({ ...plan, days: swapDay(input(plan.busyDays, seed), plan.days, date, swaps.current) });
+      await save({ ...plan, days: swapDay(input(plan.busyDays, seed), plan.days, date, swaps.current) }, false);
     },
     [householdId, weekStart, plan, input, save],
   );
 
-  return { persons, dishes, plan, loading, saving, error, makePlan, swap };
+  // Forslagene er de samme, hver gang skærmen åbnes for samme dag og runde.
+  const options = useCallback(
+    (date: string, round = 0) =>
+      plan ? swapOptions(input(plan.busyDays, `${householdId}|${weekStart}`), plan.days, date, 3, round) : [],
+    [householdId, weekStart, plan, input],
+  );
+
+  const choose = useCallback(
+    async (date: string, dishId: string) => {
+      if (!plan) return false;
+      const days = chooseDish(input(plan.busyDays, weekStart), plan.days, date, dishId);
+      return save({ ...plan, days }, false);
+    },
+    [weekStart, plan, input, save],
+  );
+
+  const agree = useCallback(async () => {
+    if (!householdId || !plan) return;
+    const previous = plan;
+    setPlan({ ...plan, agreedAt: new Date().toISOString(), agreedBy: userId ?? null });
+    setSaving(true);
+    setError(null);
+    try {
+      await agreeWeekPlan(householdId, weekStart);
+    } catch (e) {
+      setPlan(previous);
+      setError(errorText(e));
+    } finally {
+      setSaving(false);
+    }
+  }, [householdId, userId, weekStart, plan]);
+
+  return { persons, dishes, plan, loading, saving, error, makePlan, swap, options, choose, agree };
 }

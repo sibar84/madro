@@ -49,5 +49,7 @@ export function reasonText(code: ReasonCode, eaters: Person[]): string {
       return 'Ingen spiser hjemme';
     case 'ingen_ret':
       return 'Ingen ret passer til alle hensyn';
+    case 'kunne_lide':
+      return 'I kunne lide den sidst';
   }
 }

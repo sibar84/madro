@@ -15,6 +15,8 @@ export type Household = {
   food_budget: number | null;
   /** Dagen i måneden, hvor budgetperioden starter. */
   payday: number;
+  /** Brugerens egen person i husstanden. */
+  me: { id: string; display_name: string } | null;
 };
 
 type HouseholdState = {
@@ -25,7 +27,7 @@ type HouseholdState = {
 
 type Loaded = { userId: string; household: Household | null };
 
-type MembershipRow = { role: Role; households: Omit<Household, 'role'> | null };
+type MembershipRow = { role: Role; households: Omit<Household, 'role' | 'me'> | null };
 
 const HouseholdContext = createContext<HouseholdState>({
   household: null,
@@ -43,7 +45,14 @@ async function fetchHousehold(userId: string): Promise<Loaded> {
     .limit(1)
     .maybeSingle<MembershipRow>();
   if (error) console.warn('Kunne ikke hente husstand', error.message);
-  return { userId, household: data?.households ? { ...data.households, role: data.role } : null };
+  if (!data?.households) return { userId, household: null };
+  const { data: me } = await supabase
+    .from('persons')
+    .select('id, display_name')
+    .eq('household_id', data.households.id)
+    .eq('user_id', userId)
+    .maybeSingle<{ id: string; display_name: string }>();
+  return { userId, household: { ...data.households, role: data.role, me: me ?? null } };
 }
 
 export function HouseholdProvider({ children }: { children: ReactNode }) {
