@@ -6,6 +6,7 @@ import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { loginNotice } from '@/lib/account';
 import { errorText } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 
@@ -16,6 +17,7 @@ export function Login() {
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice] = useState(() => loginNotice.take());
 
   async function sendCode() {
     setBusy(true);
@@ -41,6 +43,12 @@ export function Login() {
         <ThemedText type="large">Madro</ThemedText>
         <ThemedText themeColor="textSecondary">Familiens madplan, indkøb og budget ét sted.</ThemedText>
       </View>
+
+      {notice && (
+        <ThemedText accessibilityRole="alert" accessibilityLiveRegion="polite">
+          {notice}
+        </ThemedText>
+      )}
 
       {step === 'email' ? (
         <View style={styles.form}>

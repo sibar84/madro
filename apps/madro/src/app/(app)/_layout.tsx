@@ -25,6 +25,8 @@ function HouseholdNavigator() {
       <Stack.Protected guard={!household}>
         <Stack.Screen name="onboarding" />
       </Stack.Protected>
+      {/* Uden for vagterne, så man også kan slette sin konto før og efter en husstand. */}
+      <Stack.Screen name="konto" options={{ headerShown: true, title: 'Din konto', headerBackTitle: 'Tilbage' }} />
     </Stack>
   );
 }

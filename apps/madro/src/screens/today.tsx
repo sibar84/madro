@@ -15,7 +15,7 @@ import { supabase } from '@/lib/supabase';
 import { mondayOf } from '@/planner/engine';
 import { useHousehold } from '@/providers/household';
 
-// I dag: aftenens ret fra ugens plan, og husstanden med invitationer og log ud.
+// I dag: aftenens ret fra ugens plan, og husstanden med invitationer og kontoen.
 export function Today() {
   const router = useRouter();
   const { household } = useHousehold();
@@ -81,7 +81,7 @@ export function Today() {
       <View style={styles.actions}>
         {canInvite && <Button title="Invitér en voksen" variant="secondary" onPress={invite} loading={busy} />}
         <Button title="Send fejl eller forslag" variant="secondary" onPress={() => router.navigate('/feedback')} />
-        <Button title="Log ud" variant="secondary" onPress={() => supabase.auth.signOut()} />
+        <Button title="Din konto" variant="secondary" onPress={() => router.navigate('/konto')} />
       </View>
 
       {error && (
