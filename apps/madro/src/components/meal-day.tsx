@@ -7,6 +7,8 @@ import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import type { CatalogDish, FamilyMember } from '@/lib/meal-plan';
 import type { PlannedDay } from '@/planner/engine';
+import { allergyText } from '@/household/people';
+import { useTheme } from '@/hooks/use-theme';
 import { names, reasonText } from '@/planner/texts';
 
 type MealDayProps = {
@@ -16,17 +18,41 @@ type MealDayProps = {
   persons: FamilyMember[];
   onSwap?: () => void;
   swapping?: boolean;
+  /** Dagen i dag: kortet får en tydelig kant. */
+  highlight?: boolean;
+  /** En dag, der er gået: dæmpet og uden knapper. */
+  past?: boolean;
 };
 
+/**
+ * Hvem der har allergier blandt dem, der spiser med, og om retten er fri for dem.
+ * Ugeplanen vælger aldrig en ret med et allergen, men en ret kan være valgt i hånden.
+ */
+function allergyLine(dish: CatalogDish, eaters: FamilyMember[]) {
+  const allergic = eaters.filter((p) => p.allergies.length > 0);
+  if (allergic.length === 0) return null;
+  const codes = [...new Set(allergic.flatMap((p) => p.allergies))];
+  const contained = codes.filter((c) => dish.allergens.includes(c));
+  if (contained.length > 0) {
+    const who = allergic.filter((p) => p.allergies.some((c) => contained.includes(c)));
+    return { safe: false, text: `Indeholder ${allergyText(contained)}, som ${names(who)} ikke tåler` };
+  }
+  return { safe: true, text: `Fri for ${allergyText(codes)} · passer til ${names(allergic)}` };
+}
+
 /** Én dags aftensmad med begrundelser, hvem der spiser med, og knapper til at bytte og se opskriften. */
-export function MealDay({ label, day, dish, persons, onSwap, swapping }: MealDayProps) {
+export function MealDay({ label, day, dish, persons, onSwap, swapping, highlight, past }: MealDayProps) {
+  const theme = useTheme();
   const eaters = persons.filter((p) => day.eaters.includes(p.id));
   const missing = persons.filter((p) => !day.eaters.includes(p.id));
   const reasons = day.reasons.map((r) => reasonText(r, eaters)).filter(Boolean);
+  const allergy = dish ? allergyLine(dish, eaters) : null;
 
   return (
-    <ThemedView type="card" style={styles.card}>
-      <ThemedText type="cap" themeColor="textSecondary">
+    <ThemedView
+      type="card"
+      style={[styles.card, highlight && { borderColor: theme.text, borderWidth: 2 }, past && styles.past]}>
+      <ThemedText type="cap" themeColor={highlight ? 'text' : 'textSecondary'}>
         {label}
       </ThemedText>
       <ThemedText type="title">{dish?.name ?? (day.dishId ? 'Retten findes ikke længere' : 'Ingen aftensmad')}</ThemedText>
@@ -36,6 +62,12 @@ export function MealDay({ label, day, dish, persons, onSwap, swapping }: MealDay
           {reasons.join(' · ')}
         </ThemedText>
       )}
+      {allergy && (
+        <ThemedText type="sub" themeColor={allergy.safe ? 'leaf' : 'bad'} style={styles.allergy}>
+          {allergy.safe ? '✓ ' : '! '}
+          {allergy.text}
+        </ThemedText>
+      )}
       {dish && missing.length > 0 && eaters.length > 0 && (
         <ThemedText type="sub" themeColor="textSecondary">
           Uden {names(missing)}
@@ -43,7 +75,7 @@ export function MealDay({ label, day, dish, persons, onSwap, swapping }: MealDay
       )}
       {dish?.note ? <ThemedText type="sub">{dish.note}</ThemedText> : null}
 
-      {(onSwap || dish?.recipe_url) && (
+      {!past && (onSwap || dish?.recipe_url) && (
         <View style={styles.actions}>
           {onSwap && eaters.length > 0 && (
             <Button title="Byt ret" variant="secondary" onPress={onSwap} loading={swapping} style={styles.action} />
@@ -68,6 +100,12 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
     padding: Spacing.four,
     gap: Spacing.two,
+  },
+  past: {
+    opacity: 0.6,
+  },
+  allergy: {
+    fontWeight: 600,
   },
   actions: {
     flexDirection: 'row',

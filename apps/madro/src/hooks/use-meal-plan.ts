@@ -13,6 +13,7 @@ import {
   type CatalogDish,
   type FamilyMember,
   type WeekPlan,
+  today,
 } from '@/lib/meal-plan';
 import {
   chooseDish,
@@ -43,6 +44,8 @@ type MealPlanState = {
   choose: (date: string, dishId: string) => Promise<boolean>;
   /** "Det gør vi": ugen er aftalt. */
   agree: () => Promise<void>;
+  /** Lægger en tidligere plan tilbage (fortryd). */
+  restore: (previous: WeekPlan) => Promise<void>;
 };
 
 /** Ugens plan for husstanden. Hentes igen, hver gang skærmen kommer i fokus. */
@@ -128,10 +131,14 @@ export function useMealPlan(weekStart: string): MealPlanState {
     async (busyDays: number[]) => {
       // Første plan for en uge er altid den samme. En ny plan for samme uge giver nye forslag.
       const seed = plan ? `${householdId}|${weekStart}|${Date.now()}` : `${householdId}|${weekStart}`;
-      await save(
-        { weekStart, busyDays, days: planWeek(input(busyDays, seed)), agreedAt: null, agreedBy: null },
-        true,
-      );
+      // Dage, der er gået, ændres ikke af en ny plan. Det, I har spist, er spist.
+      const date = today();
+      // Retterne fra de dage, der bliver, må ikke komme igen senere på ugen.
+      const kept = plan ? plan.days.filter((d) => d.date < date && d.dishId).map((d) => d.dishId!) : [];
+      const base = input(busyDays, seed);
+      const fresh = planWeek({ ...base, recentDishIds: [...(base.recentDishIds ?? []), ...kept] });
+      const days = plan ? fresh.map((d, i) => (d.date < date ? plan.days[i] : d)) : fresh;
+      await save({ weekStart, busyDays, days, agreedAt: null, agreedBy: null }, true);
     },
     [householdId, weekStart, plan, input, save],
   );
@@ -178,5 +185,22 @@ export function useMealPlan(weekStart: string): MealPlanState {
     }
   }, [householdId, userId, weekStart, plan]);
 
-  return { persons, dishes, plan, loading, saving, error, makePlan, swap, options, choose, agree };
+  /** Lægger en tidligere plan tilbage, fx efter fortryd. En aftalt uge aftales igen. */
+  const restore = useCallback(
+    async (previous: WeekPlan) => {
+      if (!householdId) return;
+      const ok = await save({ ...previous, agreedAt: null, agreedBy: null }, true);
+      if (ok && previous.agreedAt) {
+        try {
+          await agreeWeekPlan(householdId, weekStart);
+          setPlan(previous);
+        } catch (e) {
+          setError(errorText(e));
+        }
+      }
+    },
+    [householdId, weekStart, save],
+  );
+
+  return { persons, dishes, plan, loading, saving, error, makePlan, swap, options, choose, agree, restore };
 }

@@ -30,7 +30,25 @@ export function Plan() {
   const { household } = useHousehold();
   const thisWeek = mondayOf(today());
   const [weekStart, setWeekStart] = useState(thisWeek);
-  const { persons, dishes, plan, loading, saving, error, makePlan, agree } = useMealPlan(weekStart);
+  const { persons, dishes, plan, loading, saving, error, makePlan, agree, restore } = useMealPlan(weekStart);
+  const date = today();
+  // En ny plan for en uge, der allerede har en, skal bekræftes, og kan fortrydes bagefter.
+  const [confirming, setConfirming] = useState(false);
+  const [undo, setUndo] = useState<WeekPlan | null>(null);
+  const futureDays = plan?.days.filter((d) => d.date >= date && d.dishId).length ?? 0;
+
+  function changeWeek(week: string) {
+    setWeekStart(week);
+    setConfirming(false);
+    setUndo(null);
+  }
+
+  async function remake() {
+    const previous = plan;
+    setConfirming(false);
+    await makePlan(busyDays);
+    if (previous) setUndo(previous);
+  }
   // Ændrede travle dage gælder kun den uge, de er valgt i. Ellers vises den gemte plans dage.
   const [draft, setDraft] = useState<{ week: string; days: number[] } | null>(null);
   const busyDays = draft?.week === weekStart ? draft.days : (plan?.busyDays ?? []);
@@ -71,12 +89,40 @@ export function Plan() {
       {!plan ? (
         <Button title="Lav et forslag til ugen" onPress={() => makePlan(busyDays)} loading={saving} />
       ) : (
-        <Button
-          title={busyChanged ? 'Lav et nyt forslag med de nye dage' : 'Lav et helt nyt forslag'}
-          variant="secondary"
-          onPress={() => makePlan(busyDays)}
-          disabled={saving}
-        />
+        !confirming && (
+          <Button
+            title={busyChanged ? 'Lav et nyt forslag med de nye dage' : 'Lav et helt nyt forslag'}
+            variant="secondary"
+            onPress={() => (futureDays > 0 ? setConfirming(true) : remake())}
+            disabled={saving}
+          />
+        )
+      )}
+      {plan && confirming && (
+        <View style={styles.confirm} accessibilityLiveRegion="polite">
+          <ThemedText>
+            {futureDays === 1 ? 'Den ene dag, der er tilbage,' : `De ${futureDays} dage, der er tilbage,`} får nye
+            retter{plan.agreedAt ? ', og ugen skal aftales igen' : ''}. Dage, der er gået, bliver som de er.
+          </ThemedText>
+          <View style={styles.row}>
+            <Button title="Behold planen" variant="secondary" onPress={() => setConfirming(false)} style={styles.grow} />
+            <Button title="Lav nyt forslag" variant="secondary" onPress={remake} style={styles.grow} />
+          </View>
+        </View>
+      )}
+      {plan && undo && !saving && (
+        <View style={styles.undo} accessibilityLiveRegion="polite">
+          <ThemedText style={styles.grow}>Ugen har fået et nyt forslag.</ThemedText>
+          <Button
+            title="Fortryd"
+            variant="secondary"
+            onPress={async () => {
+              const previous = undo;
+              setUndo(null);
+              await restore(previous);
+            }}
+          />
+        </View>
       )}
     </ThemedView>
   );
@@ -86,11 +132,11 @@ export function Plan() {
       <TabHeader title="Plan" />
 
       <ChipRow>
-        <Chip label="Denne uge" selected={weekStart === thisWeek} onPress={() => setWeekStart(thisWeek)} />
+        <Chip label="Denne uge" selected={weekStart === thisWeek} onPress={() => changeWeek(thisWeek)} />
         <Chip
           label="Næste uge"
           selected={weekStart !== thisWeek}
-          onPress={() => setWeekStart(addDays(thisWeek, 7))}
+          onPress={() => changeWeek(addDays(thisWeek, 7))}
         />
       </ChipRow>
 
@@ -110,7 +156,9 @@ export function Plan() {
           {plan?.days.map((day) => (
             <MealDay
               key={day.date}
-              label={dateLabel(day.date, day.weekday)}
+              label={day.date === date ? `I dag · ${dateLabel(day.date, day.weekday)}` : dateLabel(day.date, day.weekday)}
+              highlight={day.date === date}
+              past={day.date < date}
               day={day}
               dish={day.dishId ? dishes.get(day.dishId) : undefined}
               persons={persons}
@@ -187,5 +235,14 @@ const styles = StyleSheet.create({
   },
   grow: {
     flex: 1,
+  },
+  confirm: {
+    gap: Spacing.three,
+  },
+  // Fortryd står ved knappen, man lige har trykket på, ikke øverst på skærmen.
+  undo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
   },
 });
