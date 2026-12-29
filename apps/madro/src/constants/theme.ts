@@ -95,9 +95,10 @@ export const Universe = {
   okonomi: 'sky',
 } as const satisfies Record<string, ThemeColor>;
 
+/** Bricolage Grotesque 700 indlæses i app/_layout.tsx med expo-font. */
 export const Fonts = Platform.select({
-  ios: { display: 'system-ui', body: 'system-ui' },
-  default: { display: 'normal', body: 'normal' },
+  ios: { display: 'BricolageGrotesque_700Bold', body: 'system-ui' },
+  default: { display: 'BricolageGrotesque_700Bold', body: 'normal' },
   web: { display: 'var(--font-display)', body: 'var(--font-body)' },
 });
 
@@ -134,5 +135,6 @@ export const Motion = {
   move: 420,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
+// På web ligger fanebjælken (ca. 84 px) oven på indholdet, så det sidste skal kunne rulles fri af den.
+export const BottomTabInset = Platform.select({ ios: 50, android: 80, web: 76 }) ?? 0;
 export const MaxContentWidth = 720;

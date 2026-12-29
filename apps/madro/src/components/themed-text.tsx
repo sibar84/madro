@@ -10,8 +10,10 @@ export type ThemedTextProps = TextProps & {
 
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
+  // Skærmtitler og afsnitsoverskrifter er overskrifter, så skærmlæsere kan hoppe mellem dem.
+  const role = type === 'large' || type === 'title' ? 'header' : undefined;
 
-  return <Text style={[{ color: theme[themeColor ?? 'text'] }, styles[type], style]} {...rest} />;
+  return <Text accessibilityRole={role} style={[{ color: theme[themeColor ?? 'text'] }, styles[type], style]} {...rest} />;
 }
 
 const styles = StyleSheet.create({

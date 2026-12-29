@@ -11,6 +11,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useMealPlan } from '@/hooks/use-meal-plan';
 import { errorText } from '@/lib/errors';
 import { today } from '@/lib/meal-plan';
+import { invitationLink } from '@/lib/pending-invitation';
 import { supabase } from '@/lib/supabase';
 import { mondayOf } from '@/planner/engine';
 import { useHousehold } from '@/providers/household';
@@ -36,9 +37,8 @@ export function Today() {
       setError(errorText(error));
       return;
     }
-    const link = `madro://invitation?token=${data}`;
     await Share.share({
-      message: `Kom med i ${household.name} på Madro. Åbn linket på din telefon, eller indsæt invitationen i appen: ${data}\n\n${link}`,
+      message: `Kom med i ${household.name} på Madro. Åbn linket, eller kopiér hele beskeden ind i Madro under "Jeg har en invitation".\n\n${invitationLink(data)}`,
     });
   }
 

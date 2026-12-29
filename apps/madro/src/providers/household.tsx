@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import { errorText } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/providers/session';
 
@@ -20,16 +21,19 @@ export type Household = {
 type HouseholdState = {
   household: Household | null;
   loading: boolean;
+  /** Fejltekst, når husstanden ikke kunne hentes. Så ved vi ikke, om brugeren har en. */
+  error: string | null;
   refresh: () => Promise<void>;
 };
 
-type Loaded = { userId: string; household: Household | null };
+type Loaded = { userId: string; household: Household | null; error: string | null };
 
 type MembershipRow = { role: Role; households: Omit<Household, 'role'> | null };
 
 const HouseholdContext = createContext<HouseholdState>({
   household: null,
   loading: true,
+  error: null,
   refresh: async () => {},
 });
 
@@ -42,8 +46,10 @@ async function fetchHousehold(userId: string): Promise<Loaded> {
     .order('created_at')
     .limit(1)
     .maybeSingle<MembershipRow>();
-  if (error) console.warn('Kunne ikke hente husstand', error.message);
-  return { userId, household: data?.households ? { ...data.households, role: data.role } : null };
+  // En fejl er ikke det samme som "ingen husstand". Ellers ender en eksisterende
+  // bruger i opstarten og kan komme til at oprette en husstand mere.
+  if (error) return { userId, household: null, error: errorText(error) };
+  return { userId, household: data?.households ? { ...data.households, role: data.role } : null, error: null };
 }
 
 export function HouseholdProvider({ children }: { children: ReactNode }) {
@@ -64,14 +70,18 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
   }, [userId]);
 
   const refresh = useCallback(async () => {
-    if (userId) setLoaded(await fetchHousehold(userId));
+    if (!userId) return;
+    const result = await fetchHousehold(userId);
+    // Fejler en senere opdatering, beholdes den husstand, vi allerede kender.
+    setLoaded((prev) => (result.error && prev?.userId === userId && prev.household ? { ...prev, error: result.error } : result));
   }, [userId]);
 
   const loading = !!userId && loaded?.userId !== userId;
   const household = loading ? null : (loaded?.household ?? null);
+  const error = loading ? null : (loaded?.error ?? null);
 
   return (
-    <HouseholdContext.Provider value={{ household, loading, refresh }}>{children}</HouseholdContext.Provider>
+    <HouseholdContext.Provider value={{ household, loading, error, refresh }}>{children}</HouseholdContext.Provider>
   );
 }
 

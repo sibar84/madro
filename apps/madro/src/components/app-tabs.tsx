@@ -18,7 +18,7 @@ export default function AppTabs() {
   return (
     <NativeTabs
       backgroundColor={colors.background}
-      indicatorColor={colors.beetSoft}
+      indicatorColor={colors.surface}
       labelStyle={{ selected: { color: colors.text } }}>
       {tabs.map((tab) => (
         <NativeTabs.Trigger key={tab.name} name={tab.name}>

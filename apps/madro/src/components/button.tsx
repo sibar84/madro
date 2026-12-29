@@ -24,16 +24,17 @@ export function Button({ title, variant = 'primary', loading, disabled, style, .
       style={(state) => [
         styles.base,
         primary
-          ? { backgroundColor: theme.beet }
+          ? { backgroundColor: disabled ? theme.line : theme.beet }
           : { backgroundColor: theme.card, borderColor: theme.line, borderWidth: 1 },
-        (state.pressed || inactive) && styles.dimmed,
+        // En deaktiveret hovedknap er neutral, så den ikke står som en udvasket rødbede.
+        (state.pressed || (inactive && !(primary && disabled))) && styles.dimmed,
         typeof style === 'function' ? style(state) : style,
       ]}
       {...rest}>
       {loading ? (
         <ActivityIndicator color={primary ? theme.onBeet : theme.text} />
       ) : (
-        <ThemedText type="head" themeColor={primary ? 'onBeet' : 'text'}>
+        <ThemedText type="head" themeColor={primary ? (disabled ? 'textSecondary' : 'onBeet') : inactive ? 'textSecondary' : 'text'}>
           {title}
         </ThemedText>
       )}

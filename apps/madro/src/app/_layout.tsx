@@ -1,6 +1,9 @@
+import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold';
+import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { Platform } from 'react-native';
 
 import { ErrorScreen } from '@/components/error-screen';
 import { Colors } from '@/constants/theme';
@@ -43,12 +46,20 @@ export default wrapRoot(RootLayout);
 
 function RootNavigator() {
   const { session, loading } = useSession();
+  // Overskriftsskriften indlæses, før splash-skærmen forsvinder. Fejler den, bruges systemskriften.
+  const [fontsLoaded, fontError] = useFonts({ BricolageGrotesque_700Bold });
+  const ready = !loading && (fontsLoaded || !!fontError);
 
   useEffect(() => {
-    if (!loading) SplashScreen.hideAsync();
-  }, [loading]);
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
 
-  if (loading) return null;
+  useEffect(() => {
+    // Appen er på dansk, så skærmlæsere og stavekontrol skal vide det.
+    if (Platform.OS === 'web') document.documentElement.lang = 'da';
+  }, []);
+
+  if (!ready) return null;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>

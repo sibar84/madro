@@ -22,6 +22,9 @@ export function Chip({ label, selected, onPress, accessibilityLabel, disabled }:
     <Pressable
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected, disabled: !!disabled }}
+      // react-native-web læser ikke accessibilityState, så valgt-tilstanden sættes også som aria.
+      aria-checked={selected}
+      aria-disabled={!!disabled}
       accessibilityLabel={accessibilityLabel ?? label}
       disabled={disabled}
       onPress={onPress}
@@ -45,7 +48,7 @@ export function ChipRow({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   chip: {
-    minHeight: 40,
+    minHeight: 44,
     minWidth: 44,
     paddingHorizontal: Spacing.three,
     borderRadius: Radius.pill,

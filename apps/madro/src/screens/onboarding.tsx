@@ -7,6 +7,7 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { errorText } from '@/lib/errors';
+import { findInvitationToken } from '@/lib/pending-invitation';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
 
@@ -20,13 +21,17 @@ export function Onboarding({ initialToken }: { initialToken?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Man kan indsætte koden, linket eller hele beskeden. Koden findes i teksten.
+  const foundToken = findInvitationToken(token);
+  const tokenHint = token.trim() && !foundToken ? 'Madro kan ikke finde en invitation i teksten. Kopiér hele beskeden eller linket igen.' : null;
+
   async function submit() {
     setBusy(true);
     setError(null);
     const { error } =
       mode === 'create'
         ? await supabase.rpc('create_household', { p_name: householdName.trim(), p_display_name: name.trim() })
-        : await supabase.rpc('accept_invitation', { p_token: token.trim(), p_display_name: name.trim() });
+        : await supabase.rpc('accept_invitation', { p_token: foundToken, p_display_name: name.trim() });
     if (error) {
       setBusy(false);
       setError(errorText(error));
@@ -35,7 +40,7 @@ export function Onboarding({ initialToken }: { initialToken?: string }) {
     await refresh();
   }
 
-  const ready = name.trim() && (mode === 'create' ? householdName.trim() : token.trim().length === 64);
+  const ready = name.trim() && (mode === 'create' ? householdName.trim() : !!foundToken);
 
   return (
     <Screen>
@@ -60,11 +65,17 @@ export function Onboarding({ initialToken }: { initialToken?: string }) {
         ) : (
           <TextField
             label="Invitation"
+            placeholder="Indsæt linket eller beskeden"
             value={token}
             onChangeText={setToken}
             autoCapitalize="none"
             autoCorrect={false}
           />
+        )}
+        {mode === 'join' && tokenHint && (
+          <ThemedText type="sub" themeColor="bad" accessibilityRole="alert">
+            {tokenHint}
+          </ThemedText>
         )}
         <Button
           title={mode === 'create' ? 'Opret husstand' : 'Gå med i husstanden'}

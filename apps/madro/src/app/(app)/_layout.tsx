@@ -1,5 +1,13 @@
 import { Stack } from 'expo-router';
 
+import { useState } from 'react';
+import { StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Button } from '@/components/button';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { HouseholdProvider, useHousehold } from '@/providers/household';
 
 export default function AppLayout() {
@@ -11,8 +19,11 @@ export default function AppLayout() {
 }
 
 function HouseholdNavigator() {
-  const { household, loading } = useHousehold();
+  const { household, loading, error } = useHousehold();
   if (loading) return null;
+  // Kunne husstanden ikke hentes, ved vi ikke, om brugeren har en. Så vises
+  // fejlen i stedet for opstarten, så ingen opretter en husstand mere ved en fejl.
+  if (error && !household) return <HouseholdError message={error} />;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>
@@ -28,3 +39,42 @@ function HouseholdNavigator() {
     </Stack>
   );
 }
+
+function HouseholdError({ message }: { message: string }) {
+  const { refresh } = useHousehold();
+  const [trying, setTrying] = useState(false);
+
+  const retry = async () => {
+    setTrying(true);
+    await refresh();
+    setTrying(false);
+  };
+
+  return (
+    <ThemedView style={styles.fill}>
+      <SafeAreaView style={styles.content}>
+        <ThemedText type="large" accessibilityRole="header">
+          Madro kunne ikke hente jeres husstand
+        </ThemedText>
+        <ThemedText themeColor="textSecondary">{message}</ThemedText>
+        <ThemedText themeColor="textSecondary">Jeres plan og liste er ikke væk. Prøv igen om lidt.</ThemedText>
+        <Button title="Prøv igen" onPress={retry} loading={trying} />
+      </SafeAreaView>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: {
+    flex: 1,
+  },
+  content: {
+    flex: 1,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    justifyContent: 'center',
+    padding: Spacing.four,
+    gap: Spacing.three,
+  },
+});
