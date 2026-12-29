@@ -1,11 +1,13 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
+import { Ring } from '@/components/brand/ring';
 import { Screen } from '@/components/screen';
+import { ScreenTitle } from '@/components/screen-title';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -48,6 +50,8 @@ export function Economy() {
   // Tidspunktet listen sidst blev hentet. Bruges til at se, om en læsning er gået i stå.
   const [loadedAt, setLoadedAt] = useState(0);
   const canEdit = household?.role === 'owner' || household?.role === 'adult';
+  // Budgetformularen har sin egen primære knap. Så længe den er åben, er kvitteringsknapperne sekundære.
+  const budgetFormOpen = !!household && (editing || (household.food_budget === null && canEdit));
 
   const load = useCallback(() => {
     if (!household) return;
@@ -134,9 +138,9 @@ export function Economy() {
 
   return (
     <Screen tabs>
-      <ThemedText type="large">Økonomi</ThemedText>
+      <ScreenTitle title="Økonomi" universe="okonomi" />
 
-      {household && (editing || (household.food_budget === null && canEdit)) ? (
+      {household && budgetFormOpen ? (
         <BudgetForm
           budget={household.food_budget}
           payday={household.payday}
@@ -164,11 +168,17 @@ export function Economy() {
         </ThemedText>
         <View style={styles.actions}>
           {Platform.OS !== 'web' && (
-            <Button title="Scan kvittering" onPress={() => onScan('camera')} loading={scanning} style={styles.action} />
+            <Button
+              title="Scan kvittering"
+              variant={budgetFormOpen ? 'secondary' : 'primary'}
+              onPress={() => onScan('camera')}
+              loading={scanning}
+              style={styles.action}
+            />
           )}
           <Button
             title={Platform.OS === 'web' ? 'Vælg billede af kvittering' : 'Vælg billede'}
-            variant={Platform.OS === 'web' ? 'primary' : 'secondary'}
+            variant={Platform.OS === 'web' && !budgetFormOpen ? 'primary' : 'secondary'}
             onPress={() => onScan('library')}
             loading={scanning && Platform.OS === 'web'}
             disabled={scanning}
@@ -201,7 +211,7 @@ export function Economy() {
       )}
 
       {loading ? (
-        <ActivityIndicator accessibilityLabel="Henter kvitteringerne" />
+        <Ring label="Henter kvitteringerne" />
       ) : (
         receipts.length > 0 && (
           <View style={styles.section}>

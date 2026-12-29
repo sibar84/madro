@@ -1,11 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { MealDay } from '@/components/meal-day';
+import { Ring } from '@/components/brand/ring';
 import { Screen } from '@/components/screen';
+import { ScreenTitle } from '@/components/screen-title';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -44,7 +46,7 @@ export function Plan() {
 
   return (
     <Screen tabs>
-      <ThemedText type="large">Plan</ThemedText>
+      <ScreenTitle title="Plan" universe="plan" />
 
       <ChipRow>
         <Chip label="Denne uge" selected={weekStart === thisWeek} onPress={() => setWeekStart(thisWeek)} />
@@ -56,11 +58,11 @@ export function Plan() {
       </ChipRow>
 
       {loading ? (
-        <ActivityIndicator accessibilityLabel="Henter planen" />
+        <Ring label="Henter planen" />
       ) : (
         <>
           {canEdit && (
-            <ThemedView type="leafSoft" style={styles.card}>
+            <ThemedView type="card" style={styles.card}>
               <View style={styles.row}>
                 <View style={styles.grow}>
                   <ThemedText type="sub" themeColor="textSecondary">
@@ -114,6 +116,8 @@ export function Plan() {
               persons={persons}
               onSwap={canEdit ? () => onSwap(day.date) : undefined}
               swapping={swapping === day.date}
+              art="slice"
+              isToday={day.date === today()}
             />
           ))}
         </>

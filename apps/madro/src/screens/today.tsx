@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Share, StyleSheet, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { MealDay } from '@/components/meal-day';
+import { Ring } from '@/components/brand/ring';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -47,16 +48,17 @@ export function Today() {
       <ThemedText type="large">I dag</ThemedText>
 
       {meal.loading ? (
-        <ActivityIndicator accessibilityLabel="Henter aftenens ret" />
+        <Ring label="Henter aftenens ret" />
       ) : tonight ? (
         <MealDay
           label="I aften"
           day={tonight}
           dish={tonight.dishId ? meal.dishes.get(tonight.dishId) : undefined}
           persons={meal.persons}
+          art="band"
         />
       ) : (
-        <ThemedView type="leafSoft" style={styles.card}>
+        <ThemedView type="card" style={styles.card}>
           <ThemedText type="title">Ugens plan mangler</ThemedText>
           <ThemedText themeColor="textSecondary">
             Fortæl hvem der spiser med, og hvilke dage I har travlt, så laver Madro en uge med aftensmad.
