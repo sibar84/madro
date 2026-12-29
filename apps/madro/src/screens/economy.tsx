@@ -1,11 +1,12 @@
 import * as ImagePicker from 'expo-image-picker';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { Screen } from '@/components/screen';
+import { TabHeader } from '@/components/tab-header';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -19,7 +20,6 @@ import {
   readReceipt,
   RECEIPT_CATEGORIES,
   receiptError,
-  saveHouseholdSettings,
   scanReceipt,
   type Receipt,
   type ReceiptLine,
@@ -37,14 +37,14 @@ async function functionError(e: unknown): Promise<string> {
   return body?.error ? receiptError(body.error) : errorText(e);
 }
 
-/** Madbudget, kvitteringer og indbakken med linjer, Madro er i tvivl om. */
+/** Madbudget, kvitteringer og de linjer, familien skal tjekke. */
 export function Economy() {
-  const { household, refresh } = useHousehold();
+  const router = useRouter();
+  const { household } = useHousehold();
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [loading, setLoading] = useState(true);
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
   // Tidspunktet listen sidst blev hentet. Bruges til at se, om en læsning er gået i stå.
   const [loadedAt, setLoadedAt] = useState(0);
   const canEdit = household?.role === 'owner' || household?.role === 'adult';
@@ -80,7 +80,7 @@ export function Economy() {
     if (source === 'camera') {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
-        setError('Madro har ikke lov til at bruge kameraet. Slå det til under Indstillinger på telefonen.');
+        setError('Telefonen giver ikke lov til kameraet. Slå det til under Indstillinger på telefonen.');
         return;
       }
     }
@@ -134,33 +134,20 @@ export function Economy() {
 
   return (
     <Screen tabs>
-      <ThemedText type="large">Økonomi</ThemedText>
+      <TabHeader title="Økonomi" />
 
-      {household && (editing || (household.food_budget === null && canEdit)) ? (
-        <BudgetForm
-          budget={household.food_budget}
-          payday={household.payday}
-          onCancel={household.food_budget === null ? undefined : () => setEditing(false)}
-          onSave={async (food_budget, payday) => {
-            await saveHouseholdSettings(household.id, { dinner_time: household.dinner_time, food_budget, payday });
-            await refresh();
-            setEditing(false);
-          }}
-        />
-      ) : (
-        <BudgetCard
-          budget={household?.food_budget ?? null}
-          spent={spent.total}
-          weeks={spent.weeks}
-          period={period}
-          onEdit={canEdit ? () => setEditing(true) : undefined}
-        />
-      )}
+      <BudgetCard
+        budget={household?.food_budget ?? null}
+        spent={spent.total}
+        weeks={spent.weeks}
+        period={period}
+        onEdit={canEdit ? () => router.push('/budget') : undefined}
+      />
 
       <View style={styles.section}>
         <ThemedText type="head">Kvitteringer</ThemedText>
         <ThemedText themeColor="textSecondary">
-          Tag et billede af kvitteringen. Madro læser varerne og lægger dem i madbudgettet.
+          Tag et billede af kvitteringen, så kommer varerne med i madbudgettet.
         </ThemedText>
         <View style={styles.actions}>
           {Platform.OS !== 'web' && (
@@ -177,7 +164,7 @@ export function Economy() {
         </View>
         {scanning && (
           <ThemedText type="sub" themeColor="textSecondary" accessibilityLiveRegion="polite">
-            Madro læser kvitteringen …
+            Læser kvitteringen …
           </ThemedText>
         )}
       </View>
@@ -192,7 +179,7 @@ export function Economy() {
         <View style={styles.section}>
           <ThemedText type="head">Tjek {inbox.length === 1 ? 'en linje' : `${inbox.length} linjer`}</ThemedText>
           <ThemedText themeColor="textSecondary">
-            Madro er i tvivl om, hvad det her er. Vælg en kategori, så husker budgettet det rigtigt.
+            Hvad er det her? Vælg en kategori, så tæller det rigtigt i budgettet.
           </ThemedText>
           {inbox.map(({ line, receipt }) => (
             <InboxLine key={line.id} line={line} receipt={receipt} onConfirm={(c) => onConfirm(line, c)} />
@@ -283,7 +270,7 @@ function BudgetCard({
   );
 }
 
-function BudgetForm({
+export function BudgetForm({
   budget,
   payday,
   onSave,

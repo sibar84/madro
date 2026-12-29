@@ -42,7 +42,8 @@ export type ReasonCode =
   | 'saeson'
   | 'ny_protein'
   | 'ingen_hjemme'
-  | 'ingen_ret';
+  | 'ingen_ret'
+  | 'kunne_lide';
 
 export type PlannedDay = {
   /** YYYY-MM-DD */
@@ -55,6 +56,9 @@ export type PlannedDay = {
   eaters: string[];
 };
 
+/** Én persons tommel op (1) eller ned (-1) for en ret, den seneste gang de fik den. */
+export type Rating = { dishId: string; personId: string; rating: 1 | -1 };
+
 export type PlanInput = {
   /** Mandagen i ugen, YYYY-MM-DD. */
   weekStart: string;
@@ -64,6 +68,8 @@ export type PlanInput = {
   busyDays: number[];
   /** Retter spist de seneste uger. De kommer kun igen, hvis der ikke er andet. */
   recentDishIds?: string[];
+  /** Familiens tommel op og ned. Styrer, hvilke retter der kommer igen. */
+  ratings?: Rating[];
   seed?: string;
 };
 
@@ -76,6 +82,10 @@ const DISLIKE_ALIASES: Record<string, string[]> = {
 };
 
 const MAX_REASONS = 3;
+
+/** Point pr. tommel fra en, der spiser med. En tommel ned vejer mere end en op. */
+const THUMB_UP = 2;
+const THUMB_DOWN = -6;
 
 export function addDays(date: string, days: number): string {
   const d = new Date(`${date}T12:00:00Z`);
@@ -141,7 +151,32 @@ type DayContext = {
   usedProteins: Map<string, number>;
 };
 
-function score(dish: Dish, ctx: DayContext, recent: Set<string>, seed: string): number {
+type RatingIndex = Map<string, Map<string, 1 | -1>>;
+
+function indexRatings(ratings: Rating[] = []): RatingIndex {
+  const index: RatingIndex = new Map();
+  for (const r of ratings) {
+    if (!index.has(r.dishId)) index.set(r.dishId, new Map());
+    index.get(r.dishId)!.set(r.personId, r.rating);
+  }
+  return index;
+}
+
+/** Summen af tomlerne for retten fra dem, der spiser med i dag. */
+function thumbs(dish: Dish, ctx: DayContext, ratings: RatingIndex): { up: number; down: number } {
+  const byPerson = ratings.get(dish.id);
+  let up = 0;
+  let down = 0;
+  if (!byPerson) return { up, down };
+  for (const p of ctx.eaters) {
+    const r = byPerson.get(p.id);
+    if (r === 1) up++;
+    if (r === -1) down++;
+  }
+  return { up, down };
+}
+
+function score(dish: Dish, ctx: DayContext, recent: Set<string>, ratings: RatingIndex, seed: string): number {
   let s = 0;
   const weekend = ctx.weekday >= 6;
   const friday = ctx.weekday === 5;
@@ -165,13 +200,18 @@ function score(dish: Dish, ctx: DayContext, recent: Set<string>, seed: string): 
   if (recent.has(dish.id)) s -= 6;
   if (dish.months.length < 12) s += 1;
 
+  const t = thumbs(dish, ctx, ratings);
+  s += THUMB_UP * t.up + THUMB_DOWN * t.down;
+
   return s + 3 * noise(`${seed}|${ctx.date}|${dish.id}`);
 }
 
-function reasonsFor(dish: Dish, ctx: DayContext, filtered: boolean): ReasonCode[] {
+function reasonsFor(dish: Dish, ctx: DayContext, filtered: boolean, ratings: RatingIndex): ReasonCode[] {
   const reasons: ReasonCode[] = [];
   if (ctx.busy && dish.effort === 'hurtig') reasons.push('travl_dag');
   if (filtered) reasons.push('hensyn');
+  const t = thumbs(dish, ctx, ratings);
+  if (t.up > 0 && t.down === 0) reasons.push('kunne_lide');
   if (ctx.weekday >= 5 && dish.effort === 'lang') reasons.push('weekend_tid');
   if (ctx.smallChildren && dish.kid_favorite) reasons.push('boernefavorit');
   if (dish.months.length < 12) reasons.push('saeson');
@@ -191,22 +231,36 @@ function hasSmallChildren(eaters: Person[], year: number): boolean {
   return eaters.some((p) => p.birth_year !== null && year - p.birth_year <= SMALL_CHILD_AGE);
 }
 
+/** Retterne til én dag, bedste først, og om den bedste blev fravalgt af hensyn. */
+function rank(
+  input: PlanInput,
+  ctx: DayContext,
+  exclude: Set<string>,
+  ratings: RatingIndex,
+  seed: string,
+): { allowed: Dish[]; topFiltered: boolean } {
+  const recent = new Set(input.recentDishIds ?? []);
+  const candidates = input.dishes
+    .filter((d) => d.months.includes(ctx.month) && !exclude.has(d.id) && !(ctx.busy && d.effort === 'lang'))
+    .map((dish) => ({ dish, score: score(dish, ctx, recent, ratings, seed) }))
+    .sort((a, b) => b.score - a.score);
+  const allowed = candidates
+    .filter(({ dish }) => !ctx.eaters.some((p) => cannotEat(p, dish) || dislikes(p, dish)))
+    .map((c) => c.dish);
+  // "hensyn" gives kun, når den ret, der ellers ville være valgt, blev fravalgt af hensyn.
+  return { allowed, topFiltered: allowed.length > 0 && allowed[0] !== candidates[0].dish };
+}
+
 /** Vælger den bedste ret til én dag. Returnerer null, hvis ingen ret passer. */
 function pickDish(
   input: PlanInput,
   ctx: DayContext,
   exclude: Set<string>,
+  ratings: RatingIndex,
   seed: string,
 ): { dish: Dish; filtered: boolean } | null {
-  const recent = new Set(input.recentDishIds ?? []);
-  const candidates = input.dishes
-    .filter((d) => d.months.includes(ctx.month) && !exclude.has(d.id) && !(ctx.busy && d.effort === 'lang'))
-    .map((dish) => ({ dish, score: score(dish, ctx, recent, seed) }))
-    .sort((a, b) => b.score - a.score);
-  const allowed = candidates.find(({ dish }) => !ctx.eaters.some((p) => cannotEat(p, dish) || dislikes(p, dish)));
-  if (!allowed) return null;
-  // "hensyn" gives kun, når den ret, der ellers ville være valgt, blev fravalgt af hensyn.
-  return { dish: allowed.dish, filtered: allowed !== candidates[0] };
+  const { allowed, topFiltered } = rank(input, ctx, exclude, ratings, seed);
+  return allowed[0] ? { dish: allowed[0], filtered: topFiltered } : null;
 }
 
 function contextFor(input: PlanInput, offset: number, chosen: (Dish | undefined)[]): DayContext {
@@ -232,6 +286,7 @@ function contextFor(input: PlanInput, offset: number, chosen: (Dish | undefined)
 
 export function planWeek(input: PlanInput): PlannedDay[] {
   const seed = input.seed ?? input.weekStart;
+  const ratings = indexRatings(input.ratings);
   const chosen: (Dish | undefined)[] = [];
   const days: PlannedDay[] = [];
 
@@ -244,17 +299,23 @@ export function planWeek(input: PlanInput): PlannedDay[] {
       continue;
     }
     const used = new Set(chosen.filter((d): d is Dish => !!d).map((d) => d.id));
-    const pick = pickDish(input, ctx, used, seed);
+    const pick = pickDish(input, ctx, used, ratings, seed);
     chosen.push(pick?.dish);
     days.push({
       date: ctx.date,
       weekday: ctx.weekday,
       dishId: pick?.dish.id ?? null,
-      reasons: pick ? reasonsFor(pick.dish, ctx, pick.filtered) : ['ingen_ret'],
+      reasons: pick ? reasonsFor(pick.dish, ctx, pick.filtered, ratings) : ['ingen_ret'],
       eaters,
     });
   }
   return days;
+}
+
+function dayContext(input: PlanInput, plan: PlannedDay[], offset: number): DayContext {
+  const byId = new Map(input.dishes.map((d) => [d.id, d]));
+  const chosen = plan.map((d) => (d.dishId ? byId.get(d.dishId) : undefined));
+  return contextFor(input, offset, chosen);
 }
 
 /**
@@ -263,20 +324,52 @@ export function planWeek(input: PlanInput): PlannedDay[] {
  * flere byt i træk giver forskellige forslag.
  */
 export function swapDay(input: PlanInput, plan: PlannedDay[], date: string, attempt = 1): PlannedDay[] {
+  const [option] = swapOptions(input, plan, date, 1, attempt);
+  return option ? chooseDish(input, plan, date, option.dishId) : plan;
+}
+
+export type SwapOption = { dishId: string; reasons: ReasonCode[] };
+
+/**
+ * Forslag til en anden ret på én dag, bedste først. Ingen af dem er i ugen i
+ * forvejen, og ingen indeholder noget, en ved bordet ikke tåler eller ikke kan lide.
+ * round giver en ny runde forslag, når familien vil se andre.
+ */
+export function swapOptions(input: PlanInput, plan: PlannedDay[], date: string, count = 3, round = 0): SwapOption[] {
   const offset = plan.findIndex((d) => d.date === date);
-  if (offset < 0) return plan;
-  const byId = new Map(input.dishes.map((d) => [d.id, d]));
-  const chosen = plan.map((d) => (d.dishId ? byId.get(d.dishId) : undefined));
-  const ctx = contextFor(input, offset, chosen);
-  if (ctx.eaters.length === 0) return plan;
-
+  if (offset < 0) return [];
+  const ctx = dayContext(input, plan, offset);
+  if (ctx.eaters.length === 0) return [];
+  const ratings = indexRatings(input.ratings);
   const exclude = new Set(plan.map((d) => d.dishId).filter((id): id is string => !!id));
-  const pick = pickDish(input, ctx, exclude, `${input.seed ?? input.weekStart}|byt|${attempt}`);
-  if (!pick) return plan;
+  const { allowed } = rank(input, ctx, exclude, ratings, `${input.seed ?? input.weekStart}|byt|${round}`);
+  return allowed.slice(0, count).map((dish) => ({ dishId: dish.id, reasons: reasonsFor(dish, ctx, false, ratings) }));
+}
 
+/** Sætter en ret, familien selv har valgt, på én dag. De andre dage står. */
+export function chooseDish(input: PlanInput, plan: PlannedDay[], date: string, dishId: string): PlannedDay[] {
+  const offset = plan.findIndex((d) => d.date === date);
+  const dish = input.dishes.find((d) => d.id === dishId);
+  if (offset < 0 || !dish) return plan;
+  const ctx = dayContext(input, plan, offset);
+  if (ctx.eaters.length === 0) return plan;
+  const ratings = indexRatings(input.ratings);
   return plan.map((day, i) =>
     i === offset
-      ? { ...day, dishId: pick.dish.id, reasons: reasonsFor(pick.dish, ctx, pick.filtered), eaters: ctx.eaters.map((p) => p.id) }
+      ? { ...day, dishId, reasons: reasonsFor(dish, ctx, false, ratings), eaters: ctx.eaters.map((p) => p.id) }
       : day,
   );
+}
+
+/** Hvem ved bordet der ikke tåler retten, og hvem der ikke kan lide den. */
+export function dishFit(dish: Dish, eaters: Person[]): { allergic: Person[]; disliked: Person[] } {
+  return {
+    allergic: eaters.filter((p) => cannotEat(p, dish)),
+    disliked: eaters.filter((p) => !cannotEat(p, dish) && dislikes(p, dish)),
+  };
+}
+
+/** Dem, der spiser med på en ugedag (1 = mandag). */
+export function eatersOnDay(persons: Person[], weekday: number): Person[] {
+  return eatersOn(persons, weekday);
 }

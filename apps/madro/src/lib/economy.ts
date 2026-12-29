@@ -117,7 +117,7 @@ export function receiptError(code: string | null): string {
     case 'not_configured':
       return 'Kvitteringslæsning er ikke slået til endnu.';
     case 'no_lines':
-      return 'Madro fandt ingen varer på billedet. Tag et skarpere billede af hele kvitteringen.';
+      return 'Der var ingen varer at læse på billedet. Tag et skarpere billede af hele kvitteringen.';
     case 'refused':
     case 'unreadable':
     case 'too_long':

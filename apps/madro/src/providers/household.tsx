@@ -16,6 +16,8 @@ export type Household = {
   food_budget: number | null;
   /** Dagen i måneden, hvor budgetperioden starter. */
   payday: number;
+  /** Brugerens egen person i husstanden. */
+  me: { id: string; display_name: string } | null;
 };
 
 type HouseholdState = {
@@ -28,7 +30,7 @@ type HouseholdState = {
 
 type Loaded = { userId: string; household: Household | null; error: string | null };
 
-type MembershipRow = { role: Role; households: Omit<Household, 'role'> | null };
+type MembershipRow = { role: Role; households: Omit<Household, 'role' | 'me'> | null };
 
 const HouseholdContext = createContext<HouseholdState>({
   household: null,
@@ -49,7 +51,14 @@ async function fetchHousehold(userId: string): Promise<Loaded> {
   // En fejl er ikke det samme som "ingen husstand". Ellers ender en eksisterende
   // bruger i opstarten og kan komme til at oprette en husstand mere.
   if (error) return { userId, household: null, error: errorText(error) };
-  return { userId, household: data?.households ? { ...data.households, role: data.role } : null, error: null };
+  if (!data?.households) return { userId, household: null, error: null };
+  const { data: me } = await supabase
+    .from('persons')
+    .select('id, display_name')
+    .eq('household_id', data.households.id)
+    .eq('user_id', userId)
+    .maybeSingle<{ id: string; display_name: string }>();
+  return { userId, household: { ...data.households, role: data.role, me: me ?? null }, error: null };
 }
 
 export function HouseholdProvider({ children }: { children: ReactNode }) {
