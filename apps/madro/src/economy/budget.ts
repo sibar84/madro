@@ -56,6 +56,43 @@ export function spending(lines: SpendLine[], period: Period): { total: number; w
   return { total: round(total), weeks: [...weeks].map(([weekStart, amount]) => ({ weekStart, amount: round(amount) })) };
 }
 
+/**
+ * Den del af madbudgettet, der antages at gå til aftensmad. Resten er morgenmad,
+ * madpakker, mellemmåltider og faste varer. Et skøn, indtil kvitteringerne kan
+ * skille aftensmaden ud.
+ */
+export const DINNER_SHARE = 0.5;
+
+const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000) + 1;
+
+/**
+ * Kroner til en uges aftensmad: det, der er tilbage af madbudgettet, fordelt på
+ * de dage, der er tilbage af perioden, gange 7 og aftensmadens andel.
+ * Ligger ugen i en senere periode, bruges hele budgettet for den periode.
+ * Null, når husstanden ikke har et budget.
+ */
+export function weeklyDinnerBudget(args: {
+  budget: number | null;
+  payday: number;
+  lines: SpendLine[];
+  today: string;
+  weekStart: string;
+}): number | null {
+  const { budget, payday, lines, today, weekStart } = args;
+  if (budget === null) return null;
+  const now = periodFor(today, payday);
+  let perDay: number;
+  if (weekStart > now.end) {
+    const later = periodFor(weekStart, payday);
+    perDay = budget / daysBetween(later.start, later.end);
+  } else {
+    const left = Math.max(0, budget - spending(lines, now).total);
+    perDay = left / daysBetween(today, now.end);
+  }
+  return Math.round(perDay * 7 * DINNER_SHARE);
+}
+
 /** "24. okt." */
 export function shortDate(date: string): string {
   const months = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.'];

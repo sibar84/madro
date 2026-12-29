@@ -45,6 +45,8 @@ export function reasonText(code: ReasonCode, eaters: Person[]): string {
       return 'Passer til årstiden';
     case 'ny_protein':
       return 'Afveksling fra i går';
+    case 'billig':
+      return 'Billigere ret, så ugen holder budgettet';
     case 'ingen_hjemme':
       return 'Ingen spiser hjemme';
     case 'ingen_ret':

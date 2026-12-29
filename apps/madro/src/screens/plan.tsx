@@ -9,6 +9,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
+import { kroner } from '@/economy/budget';
 import { useMealPlan } from '@/hooks/use-meal-plan';
 import { today } from '@/lib/meal-plan';
 import { addDays, mondayOf } from '@/planner/engine';
@@ -26,7 +27,7 @@ export function Plan() {
   const { household } = useHousehold();
   const thisWeek = mondayOf(today());
   const [weekStart, setWeekStart] = useState(thisWeek);
-  const { persons, dishes, plan, loading, saving, error, makePlan, swap } = useMealPlan(weekStart);
+  const { persons, dishes, plan, loading, saving, error, budget, cost, makePlan, swap } = useMealPlan(weekStart);
   // Ændrede travle dage gælder kun den uge, de er valgt i. Ellers vises den gemte plans dage.
   const [draft, setDraft] = useState<{ week: string; days: number[] } | null>(null);
   const busyDays = draft?.week === weekStart ? draft.days : (plan?.busyDays ?? []);
@@ -105,6 +106,8 @@ export function Plan() {
             <ThemedText themeColor="textSecondary">Ugens plan er ikke lavet endnu.</ThemedText>
           )}
 
+          {plan && cost !== null && <PlanPrice cost={cost} budget={budget} onSetBudget={canEdit ? () => router.push('/okonomi') : undefined} />}
+
           {plan?.days.map((day) => (
             <MealDay
               key={day.date}
@@ -128,7 +131,34 @@ export function Plan() {
   );
 }
 
+/** Ugens anslåede pris for aftensmaden, set mod budgettet. */
+function PlanPrice({ cost, budget, onSetBudget }: { cost: number; budget: number | null; onSetBudget?: () => void }) {
+  const over = budget !== null && cost > budget;
+  return (
+    <View style={styles.price} accessibilityLiveRegion="polite">
+      <ThemedText themeColor={over ? 'bad' : 'text'}>
+        {budget === null
+          ? `Ugens aftensmad koster ca. ${kroner(cost)}`
+          : over
+            ? `Ugens aftensmad koster ca. ${kroner(cost)}. Det er ${kroner(cost - budget)} over budgettet på ${kroner(budget)}.`
+            : `Ugens aftensmad koster ca. ${kroner(cost)} af ${kroner(budget)}`}
+      </ThemedText>
+      <ThemedText type="foot" themeColor="textSecondary">
+        {budget === null
+          ? 'Et skøn ud fra retternes kød og fisk. Med et madbudget holder planen sig til det.'
+          : over
+            ? 'Lav planen igen, så leder Madro efter billigere retter, der passer til jeres hensyn.'
+            : 'Et skøn ud fra retternes kød og fisk og halvdelen af det, der er tilbage af madbudgettet.'}
+      </ThemedText>
+      {budget === null && onSetBudget && <Button title="Sæt madbudget" variant="secondary" onPress={onSetBudget} />}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  price: {
+    gap: Spacing.one,
+  },
   card: {
     borderRadius: Radius.card,
     padding: Spacing.four,

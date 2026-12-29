@@ -1,6 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
+import { weeklyDinnerBudget } from '@/economy/budget';
+import { fetchReceipts, spendLines } from '@/lib/economy';
 import { errorText } from '@/lib/errors';
 import {
   fetchDishes,
@@ -8,11 +10,12 @@ import {
   fetchRecentDishIds,
   fetchWeekPlan,
   saveWeekPlan,
+  today,
   type CatalogDish,
   type FamilyMember,
   type WeekPlan,
 } from '@/lib/meal-plan';
-import { planWeek, swapDay, type PlanInput } from '@/planner/engine';
+import { planCost, planWeek, swapDay, type PlanInput } from '@/planner/engine';
 import { useHousehold } from '@/providers/household';
 
 type MealPlanState = {
@@ -22,6 +25,10 @@ type MealPlanState = {
   loading: boolean;
   saving: boolean;
   error: string | null;
+  /** Kroner til ugens aftensmad ud fra madbudgettet. Null uden budget. */
+  budget: number | null;
+  /** Anslået pris for ugens aftensmad. Null uden plan. */
+  cost: number | null;
   /** Laver og gemmer en ny plan for ugen. */
   makePlan: (busyDays: number[]) => Promise<void>;
   /** Bytter retten på én dag og gemmer planen. */
@@ -36,6 +43,7 @@ export function useMealPlan(weekStart: string): MealPlanState {
   const [dishes, setDishes] = useState<Map<string, CatalogDish>>(new Map());
   const [plan, setPlan] = useState<WeekPlan | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
+  const [budget, setBudget] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,13 +59,26 @@ export function useMealPlan(weekStart: string): MealPlanState {
         fetchDishes(),
         fetchWeekPlan(householdId, weekStart),
         fetchRecentDishIds(householdId, weekStart),
+        // Uden budget er kvitteringerne ligegyldige for planen. Fejler de, laves planen uden budget.
+        household?.food_budget == null ? Promise.resolve([]) : fetchReceipts(householdId).catch(() => null),
       ])
-        .then(([p, d, w, r]) => {
+        .then(([p, d, w, r, receipts]) => {
           if (!current) return;
           setPersons(p);
           setDishes(new Map(d.map((dish) => [dish.id, dish])));
           setPlan(w);
           setRecent(r);
+          setBudget(
+            receipts === null
+              ? null
+              : weeklyDinnerBudget({
+                  budget: household?.food_budget ?? null,
+                  payday: household?.payday ?? 1,
+                  lines: spendLines(receipts),
+                  today: today(),
+                  weekStart,
+                }),
+          );
           setError(null);
         })
         .catch((e) => current && setError(errorText(e)))
@@ -65,7 +86,7 @@ export function useMealPlan(weekStart: string): MealPlanState {
       return () => {
         current = false;
       };
-    }, [householdId, weekStart]),
+    }, [householdId, weekStart, household?.food_budget, household?.payday]),
   );
 
   const input = useCallback(
@@ -75,9 +96,10 @@ export function useMealPlan(weekStart: string): MealPlanState {
       persons,
       busyDays,
       recentDishIds: recent,
+      weeklyBudget: budget,
       seed,
     }),
-    [weekStart, dishes, persons, recent],
+    [weekStart, dishes, persons, recent, budget],
   );
 
   const save = useCallback(
@@ -118,5 +140,7 @@ export function useMealPlan(weekStart: string): MealPlanState {
     [householdId, weekStart, plan, input, save],
   );
 
-  return { persons, dishes, plan, loading, saving, error, makePlan, swap };
+  const cost = plan && dishes.size > 0 ? planCost(input(plan.busyDays, ''), plan.days).total : null;
+
+  return { persons, dishes, plan, loading, saving, error, budget, cost, makePlan, swap };
 }

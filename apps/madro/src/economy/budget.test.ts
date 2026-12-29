@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { kroner, periodFor, shortDate, spending } from './budget.ts';
+import { kroner, periodFor, shortDate, spending, weeklyDinnerBudget } from './budget.ts';
 
 describe('budgetperioden', () => {
   test('starter på lønningsdagen', () => {
@@ -49,6 +49,34 @@ describe('forbruget', () => {
       { weekStart: '2026-11-02', amount: 200 },
     ]);
     assert.equal(result.weeks.at(-1)!.weekStart, '2026-11-23');
+  });
+});
+
+describe('ugens budget til aftensmad', () => {
+  // Periode 1.-30. november, 30 dage.
+  test('uden madbudget er der intet ugebudget', () => {
+    assert.equal(weeklyDinnerBudget({ budget: null, payday: 1, lines: [], today: '2026-11-01', weekStart: '2026-11-02' }), null);
+  });
+
+  test('det resterende budget fordeles på de resterende dage', () => {
+    // 6.000 kr. - 1.500 kr. brugt = 4.500 kr. på 15 dage (16.-30.) = 300 kr./dag, 2.100 kr./uge, halvdelen til aftensmad.
+    const lines = [
+      { amount: 1400, category: 'koed_fisk', purchased_on: '2026-11-03' },
+      { amount: 100, category: 'mejeri', purchased_on: '2026-11-10' },
+      { amount: 999, category: 'ikke_mad', purchased_on: '2026-11-10' },
+    ];
+    assert.equal(weeklyDinnerBudget({ budget: 6000, payday: 1, lines, today: '2026-11-16', weekStart: '2026-11-16' }), 1050);
+  });
+
+  test('er budgettet brugt, er der 0 kr. tilbage', () => {
+    const lines = [{ amount: 7000, category: 'kolonial', purchased_on: '2026-11-03' }];
+    assert.equal(weeklyDinnerBudget({ budget: 6000, payday: 1, lines, today: '2026-11-16', weekStart: '2026-11-23' }), 0);
+  });
+
+  test('en uge i næste periode får en jævn del af hele budgettet', () => {
+    // December har 31 dage: 6.200 / 31 * 7 / 2 = 700.
+    const lines = [{ amount: 6000, category: 'kolonial', purchased_on: '2026-11-03' }];
+    assert.equal(weeklyDinnerBudget({ budget: 6200, payday: 1, lines, today: '2026-11-28', weekStart: '2026-12-07' }), 700);
   });
 });
 

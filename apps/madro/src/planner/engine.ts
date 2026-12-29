@@ -41,6 +41,7 @@ export type ReasonCode =
   | 'boernevenlig'
   | 'saeson'
   | 'ny_protein'
+  | 'billig'
   | 'ingen_hjemme'
   | 'ingen_ret';
 
@@ -64,7 +65,32 @@ export type PlanInput = {
   busyDays: number[];
   /** Retter spist de seneste uger. De kommer kun igen, hvis der ikke er andet. */
   recentDishIds?: string[];
+  /**
+   * Kroner til ugens aftensmad. Planen holder sig under beløbet, hvis retterne
+   * tillader det. Uden beløb ser planen ikke på pris.
+   */
+  weeklyBudget?: number | null;
   seed?: string;
+};
+
+/**
+ * Anslået pris i kroner for én voksenportion aftensmad med tilbehør, efter
+ * rettens protein. Kataloget har ingen mængder eller priser endnu, så det er et
+ * groft skøn (dagligvarepriser 2026). Det skal afløses af priser fra familiens
+ * egne kvitteringer og ugens tilbud.
+ */
+export const PORTION_PRICE: Record<string, number> = {
+  aeg: 16,
+  andet: 20,
+  hakket: 26,
+  svin: 28,
+  kylling: 30,
+  fisk: 32,
+  laks: 42,
+  skaldyr: 42,
+  okse: 45,
+  lam: 50,
+  and: 50,
 };
 
 /** Børn til og med denne alder tæller som små, når retterne vurderes. */
@@ -76,6 +102,33 @@ const DISLIKE_ALIASES: Record<string, string[]> = {
 };
 
 const MAX_REASONS = 3;
+
+/** Hvor meget en person spiser i forhold til en voksen. Uden fødselsår regnes med en voksen. */
+export function portionWeight(person: Person, year: number): number {
+  if (person.birth_year === null) return 1;
+  const age = year - person.birth_year;
+  if (age <= 3) return 0.3;
+  if (age <= 12) return 0.6;
+  return 1;
+}
+
+/**
+ * Prisen pr. voksenportion. En ret med flere proteiner regnes efter det billigste.
+ * Hakket kød og kødboller er billigere end hele stykker, også når retten kun er
+ * mærket med dyret, fx lasagne med hakket oksekød.
+ */
+export function portionPrice(dish: Dish): number {
+  const minced = /hakket|kødbolle|fars/.test(dish.ingredients.join(' ').toLowerCase());
+  const tags = minced ? [...dish.protein_tags, 'hakket'] : dish.protein_tags;
+  const prices = tags.map((tag) => PORTION_PRICE[tag]).filter((p): p is number => p !== undefined);
+  return prices.length > 0 ? Math.min(...prices) : PORTION_PRICE.andet;
+}
+
+/** Anslået pris i hele kroner for retten til dem, der spiser med. */
+export function estimateCost(dish: Dish, eaters: Person[], year: number): number {
+  const portions = eaters.reduce((sum, p) => sum + portionWeight(p, year), 0);
+  return Math.round(portionPrice(dish) * portions);
+}
 
 export function addDays(date: string, days: number): string {
   const d = new Date(`${date}T12:00:00Z`);
@@ -139,6 +192,8 @@ type DayContext = {
   /** Næste dags ret, når en enkelt dag byttes. */
   next: Dish | undefined;
   usedProteins: Map<string, number>;
+  /** Dagens andel af ugebudgettet i kroner. Null uden budget. */
+  target: number | null;
 };
 
 function score(dish: Dish, ctx: DayContext, recent: Set<string>, seed: string): number {
@@ -163,6 +218,12 @@ function score(dish: Dish, ctx: DayContext, recent: Set<string>, seed: string): 
   s -= 3 * Math.max(0, (ctx.usedProteins.get(protein) ?? 0) - 1);
 
   if (recent.has(dish.id)) s -= 6;
+
+  // En ret over dagens andel af budgettet trækker ned. Lige meget hvor meget under, så billigst ikke altid vinder.
+  if (ctx.target !== null) {
+    const cost = estimateCost(dish, ctx.eaters, Number(ctx.date.slice(0, 4)));
+    s -= Math.min(12, 10 * Math.max(0, cost / Math.max(ctx.target, 1) - 1));
+  }
   if (dish.months.length < 12) s += 1;
 
   return s + 3 * noise(`${seed}|${ctx.date}|${dish.id}`);
@@ -197,16 +258,33 @@ function pickDish(
   ctx: DayContext,
   exclude: Set<string>,
   seed: string,
+  maxCost = Infinity,
 ): { dish: Dish; filtered: boolean } | null {
   const recent = new Set(input.recentDishIds ?? []);
+  const year = Number(ctx.date.slice(0, 4));
   const candidates = input.dishes
     .filter((d) => d.months.includes(ctx.month) && !exclude.has(d.id) && !(ctx.busy && d.effort === 'lang'))
+    .filter((d) => maxCost === Infinity || estimateCost(d, ctx.eaters, year) <= maxCost)
     .map((dish) => ({ dish, score: score(dish, ctx, recent, seed) }))
     .sort((a, b) => b.score - a.score);
   const allowed = candidates.find(({ dish }) => !ctx.eaters.some((p) => cannotEat(p, dish) || dislikes(p, dish)));
   if (!allowed) return null;
   // "hensyn" gives kun, når den ret, der ellers ville være valgt, blev fravalgt af hensyn.
   return { dish: allowed.dish, filtered: allowed !== candidates[0] };
+}
+
+function portionsOn(input: PlanInput, offset: number): number {
+  const date = addDays(input.weekStart, offset);
+  const year = Number(date.slice(0, 4));
+  return eatersOn(input.persons, offset + 1).reduce((sum, p) => sum + portionWeight(p, year), 0);
+}
+
+/** Dagens andel af ugebudgettet, fordelt efter hvor mange der spiser med. */
+function targetFor(input: PlanInput, offset: number): number | null {
+  if (input.weeklyBudget === null || input.weeklyBudget === undefined) return null;
+  let total = 0;
+  for (let i = 0; i < 7; i++) total += portionsOn(input, i);
+  return total > 0 ? (input.weeklyBudget * portionsOn(input, offset)) / total : null;
 }
 
 function contextFor(input: PlanInput, offset: number, chosen: (Dish | undefined)[]): DayContext {
@@ -227,7 +305,83 @@ function contextFor(input: PlanInput, offset: number, chosen: (Dish | undefined)
     previous: [chosen[offset - 1], chosen[offset - 2]],
     next: chosen[offset + 1],
     usedProteins,
+    target: targetFor(input, offset),
   };
+}
+
+/** Anslået pris pr. dag og for hele ugen. Dage uden ret koster 0. */
+export function planCost(input: PlanInput, plan: PlannedDay[]): { days: number[]; total: number } {
+  const byId = new Map(input.dishes.map((d) => [d.id, d]));
+  const personsById = new Map(input.persons.map((p) => [p.id, p]));
+  const days = plan.map((day) => {
+    const dish = day.dishId ? byId.get(day.dishId) : undefined;
+    if (!dish) return 0;
+    const eaters = day.eaters.map((id) => personsById.get(id)).filter((p): p is Person => !!p);
+    return estimateCost(dish, eaters, Number(day.date.slice(0, 4)));
+  });
+  return { days, total: days.reduce((a, b) => a + b, 0) };
+}
+
+/**
+ * Begrundelserne for valget. Har budgettet ændret valget til en billigere ret,
+ * står det først, så familien kan se, hvorfor favoritten ikke kom med.
+ */
+function reasonsWithBudget(
+  input: PlanInput,
+  ctx: DayContext,
+  exclude: Set<string>,
+  seed: string,
+  pick: { dish: Dish; filtered: boolean },
+): ReasonCode[] {
+  const reasons = reasonsFor(pick.dish, ctx, pick.filtered);
+  if (ctx.target === null) return reasons;
+  const free = pickDish(input, { ...ctx, target: null }, exclude, seed);
+  const year = Number(ctx.date.slice(0, 4));
+  if (!free || free.dish.id === pick.dish.id) return reasons;
+  if (estimateCost(pick.dish, ctx.eaters, year) >= estimateCost(free.dish, ctx.eaters, year)) return reasons;
+  return ['billig' as const, ...reasons].slice(0, MAX_REASONS);
+}
+
+/** Højst så mange gange prøver planen at bytte en dyr ret ud. */
+const MAX_BUDGET_SWAPS = 14;
+
+/**
+ * Hvis planen koster mere end budgettet, byttes den dyreste dag til den bedste
+ * ret, der er billigere. Gentages til planen holder, eller der ikke er flere
+ * billigere retter. De andre regler (hensyn, travle dage, afveksling) gælder stadig.
+ */
+function fitBudget(input: PlanInput, plan: PlannedDay[], seed: string): PlannedDay[] {
+  if (input.weeklyBudget === null || input.weeklyBudget === undefined) return plan;
+  const byId = new Map(input.dishes.map((d) => [d.id, d]));
+  let days = plan;
+  // Dage, hvor der ikke findes en billigere ret, prøves ikke igen.
+  const stuck = new Set<number>();
+
+  for (let round = 0; round < MAX_BUDGET_SWAPS; round++) {
+    const cost = planCost(input, days);
+    if (cost.total <= input.weeklyBudget) break;
+    const order = cost.days
+      .map((c, i) => ({ c, i }))
+      .filter(({ c, i }) => c > 0 && !stuck.has(i))
+      .sort((a, b) => b.c - a.c || a.i - b.i);
+    if (order.length === 0) break;
+    const { c: current, i: offset } = order[0];
+
+    const chosen = days.map((d) => (d.dishId ? byId.get(d.dishId) : undefined));
+    const ctx = contextFor(input, offset, chosen);
+    const exclude = new Set(days.map((d) => d.dishId).filter((id): id is string => !!id));
+    // Mindst 1 kr. billigere, ellers flytter byttet ikke noget.
+    const pick = pickDish(input, ctx, exclude, seed, current - 1);
+    if (!pick) {
+      stuck.add(offset);
+      continue;
+    }
+    const reasons = reasonsFor(pick.dish, ctx, pick.filtered).filter((r) => r !== 'billig');
+    days = days.map((day, i) =>
+      i === offset ? { ...day, dishId: pick.dish.id, reasons: ['billig' as const, ...reasons].slice(0, MAX_REASONS) } : day,
+    );
+  }
+  return days;
 }
 
 export function planWeek(input: PlanInput): PlannedDay[] {
@@ -250,17 +404,18 @@ export function planWeek(input: PlanInput): PlannedDay[] {
       date: ctx.date,
       weekday: ctx.weekday,
       dishId: pick?.dish.id ?? null,
-      reasons: pick ? reasonsFor(pick.dish, ctx, pick.filtered) : ['ingen_ret'],
+      reasons: pick ? reasonsWithBudget(input, ctx, used, seed, pick) : ['ingen_ret'],
       eaters,
     });
   }
-  return days;
+  return fitBudget(input, days, `${seed}|budget`);
 }
 
 /**
  * Bytter retten på én dag. De andre dage står, og den nye ret er hverken
  * dagens gamle ret eller en ret, der allerede er i ugen. attempt gør, at
- * flere byt i træk giver forskellige forslag.
+ * flere byt i træk giver forskellige forslag. Med budget vælges helst en ret,
+ * der holder ugen inden for budgettet.
  */
 export function swapDay(input: PlanInput, plan: PlannedDay[], date: string, attempt = 1): PlannedDay[] {
   const offset = plan.findIndex((d) => d.date === date);
@@ -271,12 +426,20 @@ export function swapDay(input: PlanInput, plan: PlannedDay[], date: string, atte
   if (ctx.eaters.length === 0) return plan;
 
   const exclude = new Set(plan.map((d) => d.dishId).filter((id): id is string => !!id));
-  const pick = pickDish(input, ctx, exclude, `${input.seed ?? input.weekStart}|byt|${attempt}`);
+  const seed = `${input.seed ?? input.weekStart}|byt|${attempt}`;
+  let pick: ReturnType<typeof pickDish> = null;
+  if (input.weeklyBudget !== null && input.weeklyBudget !== undefined) {
+    const cost = planCost(input, plan);
+    pick = pickDish(input, ctx, exclude, seed, input.weeklyBudget - (cost.total - cost.days[offset]));
+  }
+  // Findes der ingen ret inden for budgettet, vælges den bedste ret alligevel. Appen viser, at ugen er over.
+  pick ??= pickDish(input, ctx, exclude, seed);
   if (!pick) return plan;
+  const { dish } = pick;
 
   return plan.map((day, i) =>
     i === offset
-      ? { ...day, dishId: pick.dish.id, reasons: reasonsFor(pick.dish, ctx, pick.filtered), eaters: ctx.eaters.map((p) => p.id) }
+      ? { ...day, dishId: dish.id, reasons: reasonsWithBudget(input, ctx, exclude, seed, pick), eaters: ctx.eaters.map((p) => p.id) }
       : day,
   );
 }
