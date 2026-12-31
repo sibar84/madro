@@ -6,7 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import type { CatalogDish, FamilyMember } from '@/lib/meal-plan';
-import type { PlannedDay } from '@/planner/engine';
+import { offersFor, type Offer, type PlannedDay } from '@/planner/engine';
 import { names, reasonText } from '@/planner/texts';
 
 type MealDayProps = {
@@ -14,15 +14,18 @@ type MealDayProps = {
   day: PlannedDay;
   dish: CatalogDish | undefined;
   persons: FamilyMember[];
+  /** Ugens tilbud, så begrundelsen kan sige hvilken vare og butik. */
+  offers?: Offer[];
   onSwap?: () => void;
   swapping?: boolean;
 };
 
 /** Én dags aftensmad med begrundelser, hvem der spiser med, og knapper til at bytte og se opskriften. */
-export function MealDay({ label, day, dish, persons, onSwap, swapping }: MealDayProps) {
+export function MealDay({ label, day, dish, persons, offers = [], onSwap, swapping }: MealDayProps) {
   const eaters = persons.filter((p) => day.eaters.includes(p.id));
   const missing = persons.filter((p) => !day.eaters.includes(p.id));
-  const reasons = day.reasons.map((r) => reasonText(r, eaters)).filter(Boolean);
+  const deal = dish ? offersFor(dish, offers, day.date)[0] : undefined;
+  const reasons = day.reasons.map((r) => reasonText(r, eaters, deal)).filter(Boolean);
 
   return (
     <ThemedView type="card" style={styles.card}>

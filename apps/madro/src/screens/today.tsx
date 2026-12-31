@@ -54,6 +54,7 @@ export function Today() {
           day={tonight}
           dish={tonight.dishId ? meal.dishes.get(tonight.dishId) : undefined}
           persons={meal.persons}
+          offers={meal.offers}
         />
       ) : (
         <ThemedView type="leafSoft" style={styles.card}>

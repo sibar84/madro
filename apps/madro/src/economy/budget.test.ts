@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { kroner, periodFor, shortDate, spending, weeklyDinnerBudget } from './budget.ts';
+import { kroner, parseKroner, periodFor, shortDate, spending, weeklyDinnerBudget } from './budget.ts';
 
 describe('budgetperioden', () => {
   test('starter på lønningsdagen', () => {
@@ -77,6 +77,18 @@ describe('ugens budget til aftensmad', () => {
     // December har 31 dage: 6.200 / 31 * 7 / 2 = 700.
     const lines = [{ amount: 6000, category: 'kolonial', purchased_on: '2026-11-03' }];
     assert.equal(weeklyDinnerBudget({ budget: 6200, payday: 1, lines, today: '2026-11-28', weekStart: '2026-12-07' }), 700);
+  });
+});
+
+describe('beløb, man taster ind', () => {
+  test('kroner med komma, punktum og "kr." forstås', () => {
+    assert.equal(parseKroner('35'), 35);
+    assert.equal(parseKroner('35,50'), 35.5);
+    assert.equal(parseKroner(' 35.5 kr. '), 35.5);
+  });
+
+  test('alt andet afvises', () => {
+    for (const bad of ['', 'gratis', '0', '-5', '3,555', '100000', '1.000,00']) assert.equal(parseKroner(bad), null, bad);
   });
 });
 

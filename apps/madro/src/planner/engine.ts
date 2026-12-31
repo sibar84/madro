@@ -41,6 +41,7 @@ export type ReasonCode =
   | 'boernevenlig'
   | 'saeson'
   | 'ny_protein'
+  | 'tilbud'
   | 'billig'
   | 'ingen_hjemme'
   | 'ingen_ret';
@@ -70,8 +71,82 @@ export type PlanInput = {
    * tillader det. Uden beløb ser planen ikke på pris.
    */
   weeklyBudget?: number | null;
+  /** Tilbud i ugen, fra familien selv eller senere fra en leverandør. */
+  offers?: Offer[];
   seed?: string;
 };
+
+/** Et tilbud, som planen kan bruge. Samme form, uanset hvor tilbuddet kommer fra. */
+export type Offer = {
+  id: string;
+  store: string;
+  /** Varen som på skiltet, fx "Hakket oksekød 8-12 %". */
+  product: string;
+  price: number;
+  normal_price: number | null;
+  /** YYYY-MM-DD, begge dage med. */
+  valid_from: string;
+  valid_to: string;
+};
+
+/** Rabatten, når normalprisen ikke er kendt. */
+const TYPICAL_DISCOUNT = 0.25;
+/** Hvor stor en del af rettens pris varen udgør: hovedvaren (første ingrediens) eller en anden ingrediens. */
+const MAIN_SHARE = 0.6;
+const SIDE_SHARE = 0.15;
+/** Tilbud kan højst gøre en ret så meget billigere. */
+const MAX_OFFER_SAVING = 0.4;
+
+const words = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[0-9]+([,.-][0-9]+)*\s*(%|g|kg|ml|cl|l|stk\.?)?/g, ' ')
+    .split(/[^a-zæøåé]+/)
+    .filter((w) => w.length >= 3);
+
+/** Rettens ingredienser hver for sig. "ris eller kartofler" og "fløde/sauce" bliver to. */
+function ingredientParts(dish: Dish): { text: string; main: boolean }[] {
+  return dish.ingredients.flatMap((raw, i) =>
+    raw
+      .split(/\/| eller |,/)
+      .map((t) => t.trim())
+      .filter(Boolean)
+      .map((text) => ({ text, main: i === 0 })),
+  );
+}
+
+/**
+ * Passer tilbuddet til ingrediensen? Hvert ord i ingrediensen skal stå i et ord
+ * på skiltet. "Hakket kød" passer til "Hakket oksekød 8-12 %", og "Kylling" til "Kyllingebryst 900 g".
+ */
+function offerFits(product: string, ingredient: string): boolean {
+  const need = words(ingredient);
+  const have = words(product);
+  return need.length > 0 && need.every((w) => have.some((h) => h.includes(w)));
+}
+
+export type OfferMatch = { offer: Offer; ingredient: string; main: boolean; saving: number };
+
+/** Tilbud, der gælder på dagen og passer til retten. Hovedvaren først, så den største besparelse. */
+export function offersFor(dish: Dish, offers: Offer[], date: string): OfferMatch[] {
+  const matches: OfferMatch[] = [];
+  for (const offer of offers) {
+    if (date < offer.valid_from || date > offer.valid_to) continue;
+    const part = ingredientParts(dish).find((p) => offerFits(offer.product, p.text));
+    if (!part) continue;
+    const discount =
+      offer.normal_price && offer.normal_price > offer.price ? 1 - offer.price / offer.normal_price : TYPICAL_DISCOUNT;
+    matches.push({ offer, ingredient: part.text, main: part.main, saving: discount * (part.main ? MAIN_SHARE : SIDE_SHARE) });
+  }
+  return matches.sort((a, b) => Number(b.main) - Number(a.main) || b.saving - a.saving);
+}
+
+/** Hvor stor en del af rettens pris tilbuddene sparer. Én besparelse pr. ingrediens. */
+function offerSaving(dish: Dish, offers: Offer[], date: string): number {
+  const best = new Map<string, number>();
+  for (const m of offersFor(dish, offers, date)) best.set(m.ingredient, Math.max(best.get(m.ingredient) ?? 0, m.saving));
+  return Math.min(MAX_OFFER_SAVING, [...best.values()].reduce((a, b) => a + b, 0));
+}
 
 /**
  * Anslået pris i kroner for én voksenportion aftensmad med tilbehør, efter
@@ -124,10 +199,11 @@ export function portionPrice(dish: Dish): number {
   return prices.length > 0 ? Math.min(...prices) : PORTION_PRICE.andet;
 }
 
-/** Anslået pris i hele kroner for retten til dem, der spiser med. */
-export function estimateCost(dish: Dish, eaters: Person[], year: number): number {
+/** Anslået pris i hele kroner for retten til dem, der spiser med, på datoen og med dagens tilbud. */
+export function estimateCost(dish: Dish, eaters: Person[], date: string, offers: Offer[] = []): number {
+  const year = Number(date.slice(0, 4));
   const portions = eaters.reduce((sum, p) => sum + portionWeight(p, year), 0);
-  return Math.round(portionPrice(dish) * portions);
+  return Math.round(portionPrice(dish) * (1 - offerSaving(dish, offers, date)) * portions);
 }
 
 export function addDays(date: string, days: number): string {
@@ -194,6 +270,7 @@ type DayContext = {
   usedProteins: Map<string, number>;
   /** Dagens andel af ugebudgettet i kroner. Null uden budget. */
   target: number | null;
+  offers: Offer[];
 };
 
 function score(dish: Dish, ctx: DayContext, recent: Set<string>, seed: string): number {
@@ -221,16 +298,21 @@ function score(dish: Dish, ctx: DayContext, recent: Set<string>, seed: string): 
 
   // En ret over dagens andel af budgettet trækker ned. Lige meget hvor meget under, så billigst ikke altid vinder.
   if (ctx.target !== null) {
-    const cost = estimateCost(dish, ctx.eaters, Number(ctx.date.slice(0, 4)));
+    const cost = estimateCost(dish, ctx.eaters, ctx.date, ctx.offers);
     s -= Math.min(12, 10 * Math.max(0, cost / Math.max(ctx.target, 1) - 1));
   }
   if (dish.months.length < 12) s += 1;
+
+  // Tilbud på hovedvaren tæller mere end tilbud på tilbehøret.
+  const deal = offersFor(dish, ctx.offers, ctx.date)[0];
+  if (deal) s += deal.main ? 3 : 1;
 
   return s + 3 * noise(`${seed}|${ctx.date}|${dish.id}`);
 }
 
 function reasonsFor(dish: Dish, ctx: DayContext, filtered: boolean): ReasonCode[] {
   const reasons: ReasonCode[] = [];
+  if (offersFor(dish, ctx.offers, ctx.date).length > 0) reasons.push('tilbud');
   if (ctx.busy && dish.effort === 'hurtig') reasons.push('travl_dag');
   if (filtered) reasons.push('hensyn');
   if (ctx.weekday >= 5 && dish.effort === 'lang') reasons.push('weekend_tid');
@@ -261,10 +343,9 @@ function pickDish(
   maxCost = Infinity,
 ): { dish: Dish; filtered: boolean } | null {
   const recent = new Set(input.recentDishIds ?? []);
-  const year = Number(ctx.date.slice(0, 4));
   const candidates = input.dishes
     .filter((d) => d.months.includes(ctx.month) && !exclude.has(d.id) && !(ctx.busy && d.effort === 'lang'))
-    .filter((d) => maxCost === Infinity || estimateCost(d, ctx.eaters, year) <= maxCost)
+    .filter((d) => maxCost === Infinity || estimateCost(d, ctx.eaters, ctx.date, ctx.offers) <= maxCost)
     .map((dish) => ({ dish, score: score(dish, ctx, recent, seed) }))
     .sort((a, b) => b.score - a.score);
   const allowed = candidates.find(({ dish }) => !ctx.eaters.some((p) => cannotEat(p, dish) || dislikes(p, dish)));
@@ -306,6 +387,7 @@ function contextFor(input: PlanInput, offset: number, chosen: (Dish | undefined)
     next: chosen[offset + 1],
     usedProteins,
     target: targetFor(input, offset),
+    offers: input.offers ?? [],
   };
 }
 
@@ -317,9 +399,16 @@ export function planCost(input: PlanInput, plan: PlannedDay[]): { days: number[]
     const dish = day.dishId ? byId.get(day.dishId) : undefined;
     if (!dish) return 0;
     const eaters = day.eaters.map((id) => personsById.get(id)).filter((p): p is Person => !!p);
-    return estimateCost(dish, eaters, Number(day.date.slice(0, 4)));
+    return estimateCost(dish, eaters, day.date, input.offers);
   });
   return { days, total: days.reduce((a, b) => a + b, 0) };
+}
+
+/** Sætter "billig" ind efter "tilbud", som altid står først, når begge gælder. */
+function withBillig(reasons: ReasonCode[]): ReasonCode[] {
+  const rest = reasons.filter((r) => r !== 'billig' && r !== 'tilbud');
+  const head: ReasonCode[] = reasons.includes('tilbud') ? ['tilbud', 'billig'] : ['billig'];
+  return [...head, ...rest].slice(0, MAX_REASONS);
 }
 
 /**
@@ -336,10 +425,10 @@ function reasonsWithBudget(
   const reasons = reasonsFor(pick.dish, ctx, pick.filtered);
   if (ctx.target === null) return reasons;
   const free = pickDish(input, { ...ctx, target: null }, exclude, seed);
-  const year = Number(ctx.date.slice(0, 4));
   if (!free || free.dish.id === pick.dish.id) return reasons;
-  if (estimateCost(pick.dish, ctx.eaters, year) >= estimateCost(free.dish, ctx.eaters, year)) return reasons;
-  return ['billig' as const, ...reasons].slice(0, MAX_REASONS);
+  const cost = (d: Dish) => estimateCost(d, ctx.eaters, ctx.date, ctx.offers);
+  if (cost(pick.dish) >= cost(free.dish)) return reasons;
+  return withBillig(reasons);
 }
 
 /** Højst så mange gange prøver planen at bytte en dyr ret ud. */
@@ -376,10 +465,8 @@ function fitBudget(input: PlanInput, plan: PlannedDay[], seed: string): PlannedD
       stuck.add(offset);
       continue;
     }
-    const reasons = reasonsFor(pick.dish, ctx, pick.filtered).filter((r) => r !== 'billig');
-    days = days.map((day, i) =>
-      i === offset ? { ...day, dishId: pick.dish.id, reasons: ['billig' as const, ...reasons].slice(0, MAX_REASONS) } : day,
-    );
+    const reasons = withBillig(reasonsFor(pick.dish, ctx, pick.filtered));
+    days = days.map((day, i) => (i === offset ? { ...day, dishId: pick.dish.id, reasons } : day));
   }
   return days;
 }

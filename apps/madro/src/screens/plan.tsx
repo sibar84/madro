@@ -27,7 +27,7 @@ export function Plan() {
   const { household } = useHousehold();
   const thisWeek = mondayOf(today());
   const [weekStart, setWeekStart] = useState(thisWeek);
-  const { persons, dishes, plan, loading, saving, error, budget, cost, makePlan, swap } = useMealPlan(weekStart);
+  const { persons, dishes, plan, loading, saving, error, budget, offers, cost, makePlan, swap } = useMealPlan(weekStart);
   // Ændrede travle dage gælder kun den uge, de er valgt i. Ellers vises den gemte plans dage.
   const [draft, setDraft] = useState<{ week: string; days: number[] } | null>(null);
   const busyDays = draft?.week === weekStart ? draft.days : (plan?.busyDays ?? []);
@@ -70,6 +70,18 @@ export function Plan() {
                   <ThemedText>{names(persons)}</ThemedText>
                 </View>
                 <Button title="Hvem er I?" variant="secondary" onPress={() => router.push('/familie')} />
+              </View>
+
+              <View style={styles.row}>
+                <View style={styles.grow}>
+                  <ThemedText type="sub" themeColor="textSecondary">
+                    Tilbud i ugen
+                  </ThemedText>
+                  <ThemedText>
+                    {offers.length === 0 ? 'Ingen endnu' : offers.length === 1 ? '1 tilbud' : `${offers.length} tilbud`}
+                  </ThemedText>
+                </View>
+                <Button title="Tilbud" variant="secondary" onPress={() => router.push('/tilbud')} />
               </View>
 
               <ThemedText type="sub" themeColor="textSecondary">
@@ -115,6 +127,7 @@ export function Plan() {
               day={day}
               dish={day.dishId ? dishes.get(day.dishId) : undefined}
               persons={persons}
+              offers={offers}
               onSwap={canEdit ? () => onSwap(day.date) : undefined}
               swapping={swapping === day.date}
             />

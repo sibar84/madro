@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { weeklyDinnerBudget } from '@/economy/budget';
 import { fetchReceipts, spendLines } from '@/lib/economy';
 import { errorText } from '@/lib/errors';
+import { fetchOffers } from '@/lib/offers';
 import {
   fetchDishes,
   fetchPersons,
@@ -15,7 +16,7 @@ import {
   type FamilyMember,
   type WeekPlan,
 } from '@/lib/meal-plan';
-import { planCost, planWeek, swapDay, type PlanInput } from '@/planner/engine';
+import { addDays, planCost, planWeek, swapDay, type Offer, type PlanInput } from '@/planner/engine';
 import { useHousehold } from '@/providers/household';
 
 type MealPlanState = {
@@ -27,6 +28,8 @@ type MealPlanState = {
   error: string | null;
   /** Kroner til ugens aftensmad ud fra madbudgettet. Null uden budget. */
   budget: number | null;
+  /** Tilbud, der gælder en dag i ugen. */
+  offers: Offer[];
   /** Anslået pris for ugens aftensmad. Null uden plan. */
   cost: number | null;
   /** Laver og gemmer en ny plan for ugen. */
@@ -44,6 +47,7 @@ export function useMealPlan(weekStart: string): MealPlanState {
   const [plan, setPlan] = useState<WeekPlan | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
   const [budget, setBudget] = useState<number | null>(null);
+  const [offers, setOffers] = useState<Offer[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,13 +65,16 @@ export function useMealPlan(weekStart: string): MealPlanState {
         fetchRecentDishIds(householdId, weekStart),
         // Uden budget er kvitteringerne ligegyldige for planen. Fejler de, laves planen uden budget.
         household?.food_budget == null ? Promise.resolve([]) : fetchReceipts(householdId).catch(() => null),
+        // Uden tilbud laves planen bare uden.
+        fetchOffers(weekStart, addDays(weekStart, 6)).catch(() => []),
       ])
-        .then(([p, d, w, r, receipts]) => {
+        .then(([p, d, w, r, receipts, o]) => {
           if (!current) return;
           setPersons(p);
           setDishes(new Map(d.map((dish) => [dish.id, dish])));
           setPlan(w);
           setRecent(r);
+          setOffers(o);
           setBudget(
             receipts === null
               ? null
@@ -97,9 +104,10 @@ export function useMealPlan(weekStart: string): MealPlanState {
       busyDays,
       recentDishIds: recent,
       weeklyBudget: budget,
+      offers,
       seed,
     }),
-    [weekStart, dishes, persons, recent, budget],
+    [weekStart, dishes, persons, recent, budget, offers],
   );
 
   const save = useCallback(
@@ -142,5 +150,5 @@ export function useMealPlan(weekStart: string): MealPlanState {
 
   const cost = plan && dishes.size > 0 ? planCost(input(plan.busyDays, ''), plan.days).total : null;
 
-  return { persons, dishes, plan, loading, saving, error, budget, cost, makePlan, swap };
+  return { persons, dishes, plan, loading, saving, error, budget, offers, cost, makePlan, swap };
 }

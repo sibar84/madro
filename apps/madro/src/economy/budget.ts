@@ -93,6 +93,14 @@ export function weeklyDinnerBudget(args: {
   return Math.round(perDay * 7 * DINNER_SHARE);
 }
 
+/** "35,50" eller "35.50 kr" bliver 35.5. Null, hvis det ikke er et beløb. */
+export function parseKroner(text: string): number | null {
+  const clean = text.replace(/kr\.?/i, '').replace(/\s/g, '').replace(',', '.');
+  if (!/^\d+(\.\d{1,2})?$/.test(clean)) return null;
+  const n = Number(clean);
+  return n > 0 && n < 100000 ? n : null;
+}
+
 /** "24. okt." */
 export function shortDate(date: string): string {
   const months = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'aug.', 'sep.', 'okt.', 'nov.', 'dec.'];

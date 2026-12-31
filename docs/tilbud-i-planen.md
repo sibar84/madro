@@ -1,7 +1,26 @@
-# Forslag: ugens tilbud i madplanen
+# Ugens tilbud i madplanen
 
-Status: forslag, ikke bygget. Budgetdelen er bygget (se "Hvad der findes nu").
-Tilbudsdelen venter på, at der er styr på, hvor tilbudsdataene må komme fra.
+Status 2026-12-31: Silas har valgt "begge: start selv, licens senere".
+Familiens egne tilbud er bygget (se "Bygget nu"). Silas kontakter selv Tjek om
+en licens. Resten af dokumentet er det oprindelige forslag.
+
+## Bygget nu
+
+- Tabellen `offers` (migration `20261231090000_tilbud.sql`). Familiens tilbud
+  har `source = 'family'` og `household_id`. Licenstilbud får senere
+  `source = 'licence'`, `household_id = null` og leverandørens `external_id`.
+  De kan kun skrives med service role (en Edge Function), og alle kan læse dem.
+  Appen og regelmotoren læser begge slags ens, så licensdata kræver kun en
+  funktion, der henter og gemmer dem.
+- Skærmen Tilbud (fra Plan og Indkøb): vare, butik, tilbudspris, normalpris
+  (kan udelades) og om det gælder resten af denne uge eller næste uge.
+- Regelmotoren: `offersFor` matcher skiltets tekst mod rettens ingredienser
+  (hvert ord i ingrediensen skal stå på skiltet). Rabatten er
+  1 - tilbudspris / normalpris, eller 25 % uden normalpris. Den sparer 60 % af
+  rabatten på rettens pris, når varen er rettens hovedvare (første ingrediens),
+  og 15 %, når det er tilbehør. Højst 40 % i alt. Retter med tilbud får også et
+  lille plus i valget, så tilbud bruges, selv uden budget.
+- Begrundelsen `tilbud` står først: "Hakket oksekød er på tilbud i Netto".
 
 ## Hvad der findes nu
 
@@ -42,7 +61,7 @@ Tre veje, i den rækkefølge jeg anbefaler dem:
 
 Indtil da læser Madro ikke aviser automatisk.
 
-## Sådan kobles tilbud på regelmotoren
+## Sådan kobles tilbud på regelmotoren (oprindeligt forslag)
 
 Regelmotoren er bygget, så tilbud bliver én ekstra kilde til pris, ikke en ny
 motor.
@@ -73,5 +92,5 @@ gennemsnitspris i stedet for tabellen. Det kræver ingen licens.
 
 ## Det skal Silas beslutte
 
-- Hvilken vej til tilbudsdata (licens, kæde-API eller familiens egne fund først).
+- ~~Hvilken vej til tilbudsdata~~ Besluttet: familiens egne nu, licens senere.
 - Om aftensmadens andel af madbudgettet (nu 50 %) skal kunne rettes af familien.
