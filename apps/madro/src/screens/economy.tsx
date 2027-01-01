@@ -5,7 +5,9 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
+import { ProgressRing } from '@/components/brand/progress-ring';
 import { Ring } from '@/components/brand/ring';
+import { ReceiptStrip } from '@/components/receipt-strip';
 import { Screen } from '@/components/screen';
 import { TabHeader } from '@/components/tab-header';
 import { TextField } from '@/components/text-field';
@@ -139,6 +141,7 @@ export function Economy() {
         spent={spent.total}
         weeks={spent.weeks}
         period={period}
+        date={today()}
         onEdit={canEdit ? () => router.push('/budget') : undefined}
       />
 
@@ -214,43 +217,52 @@ function BudgetCard({
   spent,
   weeks,
   period,
+  date,
   onEdit,
 }: {
   budget: number | null;
   spent: number;
   weeks: { weekStart: string; amount: number }[];
   period: { start: string; end: string };
+  date: string;
   onEdit?: () => void;
 }) {
   const theme = useTheme();
   const left = budget === null ? null : budget - spent;
   const max = Math.max(1, ...weeks.map((w) => w.amount));
+  const daysLeft = Math.max(1, Math.round((Date.parse(`${period.end}T12:00:00Z`) - Date.parse(`${date}T12:00:00Z`)) / 86_400_000) + 1);
 
   return (
     <ThemedView type="card" style={styles.card}>
       <ThemedText type="cap" themeColor="textSecondary">
-        Madbudget · {shortDate(period.start)} til {shortDate(period.end)}
+        Madbudget · {shortDate(period.start)} til {shortDate(period.end)} · {daysLeft === 1 ? 'sidste dag' : `${daysLeft} dage tilbage`}
       </ThemedText>
-      <ThemedText type="title">
-        {budget === null ? `${kroner(spent)} brugt` : `${kroner(spent)} af ${kroner(budget)}`}
-      </ThemedText>
-      {left !== null && (
-        <ThemedText themeColor={left < 0 ? 'bad' : 'textSecondary'}>
-          {left < 0 ? `${kroner(-left)} over budgettet` : `${kroner(left)} tilbage`}
-        </ThemedText>
-      )}
-      {budget !== null && (
-        <View
-          style={[styles.bar, { backgroundColor: theme.line }]}
-          accessibilityRole="progressbar"
-          accessibilityValue={{ min: 0, max: budget, now: Math.min(spent, budget) }}>
-          <View
-            style={[
-              styles.fill,
-              { width: `${Math.min(100, (spent / budget) * 100)}%`, backgroundColor: left !== null && left < 0 ? theme.bad : theme.text },
-            ]}
-          />
-        </View>
+      {budget !== null && left !== null ? (
+        <>
+          <View style={styles.budgetRow}>
+            <ProgressRing
+              value={spent / budget}
+              size={112}
+              stroke={12}
+              label={`${Math.round((spent / budget) * 100)} procent af madbudgettet er brugt`}
+            />
+            <View style={styles.grow}>
+              <ThemedText type="large" themeColor={left < 0 ? 'bad' : 'text'}>
+                {kroner(Math.abs(left))}
+              </ThemedText>
+              <ThemedText themeColor="textSecondary">
+                {left < 0 ? `over budgettet på ${kroner(budget)}` : `tilbage af ${kroner(budget)}`}
+              </ThemedText>
+            </View>
+          </View>
+          <ThemedText>
+            {left < 0
+              ? `I har brugt ${kroner(spent)} i perioden.`
+              : `I har ${kroner(Math.floor(left / daysLeft))} om dagen resten af perioden.`}
+          </ThemedText>
+        </>
+      ) : (
+        <ThemedText type="title">{kroner(spent)} brugt</ThemedText>
       )}
 
       <View style={styles.weeks}>
@@ -370,7 +382,7 @@ function ReceiptRow({
         : [receipt.purchased_on && shortDate(receipt.purchased_on), `${receipt.receipt_lines.length} varer`].filter(Boolean).join(' · ');
 
   return (
-    <ThemedView type="card" style={styles.row}>
+    <ReceiptStrip lines={receipt.status === 'done' ? receipt.receipt_lines : []}>
       <View style={styles.rowMain}>
         <View style={styles.grow}>
           <ThemedText>{title}</ThemedText>
@@ -386,7 +398,7 @@ function ReceiptRow({
           <Button title="Slet" variant="secondary" onPress={onDelete} style={styles.action} />
         </View>
       )}
-    </ThemedView>
+    </ReceiptStrip>
   );
 }
 
@@ -406,11 +418,6 @@ const styles = StyleSheet.create({
   },
   action: {
     flexGrow: 1,
-  },
-  bar: {
-    height: 8,
-    borderRadius: Radius.pill,
-    overflow: 'hidden',
   },
   fill: {
     height: '100%',
@@ -444,6 +451,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.three,
     gap: Spacing.two,
+  },
+  budgetRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.four,
   },
   rowMain: {
     flexDirection: 'row',
