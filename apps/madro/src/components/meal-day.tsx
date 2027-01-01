@@ -8,7 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import type { CatalogDish, FamilyMember } from '@/lib/meal-plan';
-import { offersFor, pantryFor, type Offer, type PantryFood, type PlannedDay } from '@/planner/engine';
+import { offersFor, pantryFor, type Offer, type PantryFood, type PlannedDay, type Wish } from '@/planner/engine';
 import { allergyText } from '@/household/people';
 import { useTheme } from '@/hooks/use-theme';
 import { names, reasonText } from '@/planner/texts';
@@ -22,6 +22,8 @@ type MealDayProps = {
   offers?: Offer[];
   /** Det, der er i huset, så begrundelsen kan sige hvad der skal bruges. */
   pantry?: PantryFood[];
+  /** Familiens ønsker, så begrundelsen kan sige hvem der ønskede retten. */
+  wishes?: Wish[];
   onSwap?: () => void;
   swapping?: boolean;
   /** Dagen i dag: kortet får en tydelig kant. */
@@ -64,12 +66,14 @@ export function dayFacts(
   persons: FamilyMember[],
   offers: Offer[] = [],
   pantry: PantryFood[] = [],
+  wishes: Wish[] = [],
 ) {
   const eaters = persons.filter((p) => day.eaters.includes(p.id));
   const missing = persons.filter((p) => !day.eaters.includes(p.id));
   const deal = dish ? offersFor(dish, offers, day.date)[0] : undefined;
   const used = dish ? pantryFor(dish, pantry, day.date) : [];
-  const reasons = day.reasons.map((r) => reasonText(r, eaters, deal, used)).filter(Boolean);
+  const wishers = dish ? eaters.filter((p) => wishes.some((w) => w.dishId === dish.id && w.personId === p.id)) : [];
+  const reasons = day.reasons.map((r) => reasonText(r, eaters, deal, used, wishers)).filter(Boolean);
   const allergy = dish ? allergyLine(dish, eaters) : null;
   return { eaters, missing, reasons, allergy };
 }
@@ -82,6 +86,7 @@ export function MealDay({
   persons,
   offers = [],
   pantry = [],
+  wishes = [],
   onSwap,
   swapping,
   highlight,
@@ -92,7 +97,7 @@ export function MealDay({
   // På smalle telefoner (320 pt) giver en mindre tallerken retten plads til at stå på få linjer.
   const { width } = useWindowDimensions();
   const plateSize = width < 380 ? 72 : 112;
-  const { eaters, missing, reasons, allergy } = dayFacts(day, dish, persons, offers, pantry);
+  const { eaters, missing, reasons, allergy } = dayFacts(day, dish, persons, offers, pantry, wishes);
   const title = dish?.name ?? (day.dishId ? 'Retten findes ikke længere' : 'Ingen aftensmad');
 
   return (

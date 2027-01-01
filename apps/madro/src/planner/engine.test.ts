@@ -337,6 +337,35 @@ describe('brug først', () => {
   });
 });
 
+describe('familiens ønsker', () => {
+  const plan = planWeek(base({}));
+  const input = base({});
+  const month = Number(input.weekStart.slice(5, 7));
+  const fits = (d: Dish) => input.persons.every((p) => !cannotEat(p, d) && !dislikes(p, d));
+  const wished = catalog.find((d) => fits(d) && d.effort !== 'lang' && !plan.some((p) => p.dishId === d.id))!;
+  const outOfSeason = catalog.find((d) => fits(d) && d.effort !== 'lang' && !d.months.includes(month));
+
+  test('en ønsket ret kommer med i ugen, én gang, med begrundelsen "ønske"', () => {
+    const p = planWeek(base({ wishes: [{ dishId: wished.id, personId: 'Storebror' }] }));
+    const days = p.filter((d) => d.dishId === wished.id);
+    assert.equal(days.length, 1);
+    assert.ok(days[0].reasons.includes('oenske'));
+  });
+
+  test('en ret uden for sæsonen kommer med, når nogen ønsker den', () => {
+    if (!outOfSeason) return;
+    const p = planWeek(base({ wishes: [{ dishId: outOfSeason.id, personId: 'Mor' }] }));
+    assert.ok(p.some((d) => d.dishId === outOfSeason.id));
+  });
+
+  test('et ønske slår aldrig en allergi ved bordet', () => {
+    const blocked = catalog.find((d) => input.persons.some((p) => cannotEat(p, d)));
+    if (!blocked) return;
+    const p = planWeek(base({ wishes: [{ dishId: blocked.id, personId: 'Mor' }] }));
+    assert.ok(!p.some((d) => d.dishId === blocked.id));
+  });
+});
+
 describe('pris', () => {
   const byName = (name: string) => {
     const found = catalog.find((d) => d.name.startsWith(name));

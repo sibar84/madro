@@ -37,7 +37,7 @@ export function Today() {
   const tonight = meal.plan?.days.find((d) => d.date === date);
   const dish = tonight?.dishId ? meal.dishes.get(tonight.dishId) : undefined;
   const canEdit = household?.role === 'owner' || household?.role === 'adult';
-  const facts = tonight ? dayFacts(tonight, dish, meal.persons, meal.offers, meal.pantry) : null;
+  const facts = tonight ? dayFacts(tonight, dish, meal.persons, meal.offers, meal.pantry, meal.wishes) : null;
   const wide = useWide();
   const dinner = household?.dinner_time;
   const effort = (dish?.effort ?? 'mellem') as Effort;
