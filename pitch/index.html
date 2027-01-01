@@ -6,17 +6,17 @@
 /* Layout: én læsekolonne (ca. 68 tegn) med brede bånd til ugerytmen og funktionskortene. Samme identitet som prototypen. */
 :root{
   --bg:#F3EEE4; --band:#E9D8C4; --card:#FBF8F2; --ink:#2B1D17; --muted:#6B5A4E; --line:#E0D3C1;
-  --beet:#8E1B42; --beet-soft:#F3DDE4; --leaf:#4F6E32; --leaf-soft:#E5EBD8; --sun:#B07A08; --sun-soft:#FBF0D3; --sky:#2B5C8F; --sky-soft:#E1ECF7;
+  --beet:#8E1B42; --beet-soft:#F3DDE4; --leaf:#4F6E32; --leaf-soft:#E5EBD8; --sun:#E6B640; --sun-ink:#8A5A00; --sun-soft:#FBF0D3; --sky:#2B5C8F; --sky-soft:#E1ECF7;
   --display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
   --body:-apple-system,BlinkMacSystemFont,"SF Pro Text",Roboto,"Segoe UI",system-ui,sans-serif;
   --mono:var(--body);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#1C1410; --band:#241A15; --card:#2A1F19; --ink:#F3EEE4; --muted:#BCAA9C; --line:#3B2E26;
-  --beet:#E8789A; --beet-soft:#41202B; --leaf:#A9C27F; --leaf-soft:#2A3220; --sun:#F0BE52; --sun-soft:#382C10; --sky:#82B6EA; --sky-soft:#16263A; color-scheme:dark }}
+  --beet:#E8789A; --beet-soft:#41202B; --leaf:#A9C27F; --leaf-soft:#2A3220; --sun:#F0BE52; --sun-ink:#F0BE52; --sun-soft:#382C10; --sky:#82B6EA; --sky-soft:#16263A; color-scheme:dark }}
 :root[data-theme="dark"]{
   --bg:#1C1410; --band:#241A15; --card:#2A1F19; --ink:#F3EEE4; --muted:#BCAA9C; --line:#3B2E26;
-  --beet:#E8789A; --beet-soft:#41202B; --leaf:#A9C27F; --leaf-soft:#2A3220; --sun:#F0BE52; --sun-soft:#382C10; --sky:#82B6EA; --sky-soft:#16263A; color-scheme:dark }
+  --beet:#E8789A; --beet-soft:#41202B; --leaf:#A9C27F; --leaf-soft:#2A3220; --sun:#F0BE52; --sun-ink:#F0BE52; --sun-soft:#382C10; --sky:#82B6EA; --sky-soft:#16263A; color-scheme:dark }
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -56,7 +56,7 @@ em.hl{font-style:normal;color:var(--beet)}
 .wd small{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600}
 .wd b{font-size:13.5px;line-height:1.25;font-weight:600}
 .wd .k{margin-top:auto;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;align-self:flex-start;padding:2px 7px;border-radius:6px}
-.k.kog{background:var(--leaf-soft);color:var(--leaf)} .k.rest{background:var(--sun-soft);color:var(--sun)} .k.hurtig{background:var(--beet-soft);color:var(--beet)}
+.k.kog{background:var(--leaf-soft);color:var(--leaf)} .k.rest{background:var(--sun-soft);color:var(--sun-ink)} .k.hurtig{background:var(--beet-soft);color:var(--beet)}
 .wd .why{font-size:11.5px;color:var(--muted);line-height:1.3}
 .weekfoot{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:14px;font-size:13.5px;color:var(--muted)}
 .weekfoot b{color:var(--ink);font-family:var(--mono);font-weight:600}
@@ -100,6 +100,7 @@ em.hl{font-style:normal;color:var(--beet)}
 .mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:30px}
 .mod{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .mod .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.mod .status{font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap;border:1px solid var(--line)}.mod .status.nu{background:var(--ink);color:var(--bg);border-color:var(--ink)}.mod .status.senere{border-style:dashed;color:var(--muted)}
 .mod .code{font-family:var(--mono);font-size:12px;color:var(--muted)}
 .mod p{margin:0;font-size:15.5px;color:var(--muted)}
 .mod ul{margin:0;padding-left:18px;font-size:15px;display:flex;flex-direction:column;gap:4px}
@@ -269,7 +270,7 @@ footer{padding-block:32px 48px;color:var(--muted);font-size:13.5px;border-top:1p
   <div class="wrap">
     <div class="brand"><svg class="logo hz" viewBox="0 -1047 3593 1211" aria-label="Madro" role="img" style="height:30px;width:auto"><g transform="translate(-265.8 -1008.0) scale(9.8438)"><mask id="mrm5" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120"><rect width="120" height="120" fill="#fff"/><circle cx="60" cy="71" r="15" fill="none" stroke="#000" stroke-width="7"/></mask><path d="M60 40C61 31 68 32 70 28" fill="none" stroke="var(--beet)" stroke-width="4" stroke-linecap="round"/><path d="M60 40C79 40 92 53 92 71C92 87 80 98 60 104C40 98 28 87 28 71C28 53 41 40 60 40Z" fill="var(--beet)" mask="url(#mrm5)"/><path d="M60 103C61 109 60 113 56 117" fill="none" stroke="var(--beet)" stroke-width="4" stroke-linecap="round"/><path d="M0 0C3 -12 14 -19 30 -17C27 -4 15 3 0 0Z" fill="var(--leaf)" transform="translate(70 28) rotate(-38)"/><path d="M3 -1.3C11 -5.5 19 -10 27 -15" fill="none" stroke="var(--beet)" stroke-width="2" stroke-linecap="round" transform="translate(70 28) rotate(-38)"/></g><path d="M39 0V-277L38 -525H162L159 -303H167Q174 -388 194.5 -440.0Q215 -492 250.0 -515.5Q285 -539 334 -539Q384 -539 415.5 -513.5Q447 -488 461.5 -436.0Q476 -384 473 -303H482Q488 -387 510.0 -439.0Q532 -491 568.0 -515.0Q604 -539 655 -539Q696 -539 726.0 -524.0Q756 -509 776.0 -479.0Q796 -449 806.0 -403.5Q816 -358 816 -296V0H672V-283Q672 -326 665.0 -355.0Q658 -384 643.0 -397.5Q628 -411 605 -411Q574 -411 550.0 -385.0Q526 -359 512.0 -308.0Q498 -257 498 -181V0H357V-287Q357 -330 349.5 -357.0Q342 -384 327.0 -397.5Q312 -411 289 -411Q260 -411 236.0 -387.5Q212 -364 197.5 -313.0Q183 -262 183 -181V0ZM1018 14Q977 14 941.5 -0.5Q906 -15 883.5 -46.0Q861 -77 861 -129Q861 -177 879.5 -207.5Q898 -238 930.0 -256.0Q962 -274 1000.0 -284.0Q1038 -294 1077 -301Q1130 -311 1156.5 -316.5Q1183 -322 1192.0 -330.5Q1201 -339 1201 -354Q1201 -388 1177.0 -405.5Q1153 -423 1114 -423Q1091 -423 1067.0 -414.5Q1043 -406 1027.5 -384.0Q1012 -362 1012 -323L883 -334Q883 -394 903.5 -433.5Q924 -473 959.0 -496.0Q994 -519 1036.0 -529.0Q1078 -539 1119 -539Q1193 -539 1242.5 -511.5Q1292 -484 1317.0 -431.0Q1342 -378 1342 -301V-206Q1342 -172 1342.0 -137.5Q1342 -103 1342.5 -68.5Q1343 -34 1343 0H1216Q1217 -38 1218.0 -77.0Q1219 -116 1219 -158H1213Q1208 -111 1182.0 -72.0Q1156 -33 1114.0 -9.5Q1072 14 1018 14ZM1074 -93Q1094 -93 1116.5 -101.5Q1139 -110 1158.0 -127.5Q1177 -145 1189.0 -173.5Q1201 -202 1201 -243L1202 -266L1228 -271Q1220 -257 1199.5 -249.0Q1179 -241 1154.0 -236.5Q1129 -232 1103.0 -227.0Q1077 -222 1055.0 -214.0Q1033 -206 1019.5 -191.5Q1006 -177 1006 -152Q1006 -124 1025.0 -108.5Q1044 -93 1074 -93ZM1594 14Q1537 14 1491.5 -16.5Q1446 -47 1419.0 -109.0Q1392 -171 1392 -267Q1392 -358 1416.5 -418.5Q1441 -479 1485.0 -509.0Q1529 -539 1588 -539Q1636 -539 1672.0 -519.0Q1708 -499 1731.0 -456.5Q1754 -414 1763 -347H1772Q1767 -385 1762.0 -419.0Q1757 -453 1754.5 -484.0Q1752 -515 1752 -541V-695H1897L1896 -196L1897 0H1770L1773 -166H1765Q1754 -107 1731.0 -66.5Q1708 -26 1674.0 -6.0Q1640 14 1594 14ZM1641 -103Q1665 -103 1686.0 -114.0Q1707 -125 1721.5 -146.0Q1736 -167 1744.5 -195.0Q1753 -223 1753 -257V-264Q1753 -291 1747.5 -314.5Q1742 -338 1732.0 -357.0Q1722 -376 1708.0 -389.5Q1694 -403 1677.0 -410.0Q1660 -417 1641 -417Q1608 -417 1584.5 -395.5Q1561 -374 1549.5 -338.5Q1538 -303 1538 -258Q1538 -215 1550.0 -179.5Q1562 -144 1585.0 -123.5Q1608 -103 1641 -103ZM1966 0V-276L1965 -525H2091L2088 -307H2096Q2102 -392 2120.0 -442.5Q2138 -493 2165.5 -515.0Q2193 -537 2228 -537Q2245 -537 2263.5 -532.5Q2282 -528 2301 -518L2293 -359Q2273 -370 2253.0 -375.5Q2233 -381 2216 -381Q2182 -381 2158.0 -360.0Q2134 -339 2121.5 -298.5Q2109 -258 2109 -200V0ZM2587 14Q2512 14 2453.5 -16.5Q2395 -47 2362.5 -108.0Q2330 -169 2330 -262Q2330 -357 2364.0 -418.0Q2398 -479 2456.5 -509.0Q2515 -539 2588 -539Q2664 -539 2722.0 -508.5Q2780 -478 2812.5 -416.5Q2845 -355 2845 -262Q2845 -166 2811.0 -105.0Q2777 -44 2718.5 -15.0Q2660 14 2587 14ZM2590 -94Q2625 -94 2649.0 -113.0Q2673 -132 2686.0 -168.0Q2699 -204 2699 -254Q2699 -309 2685.0 -346.5Q2671 -384 2645.5 -404.5Q2620 -425 2584 -425Q2550 -425 2525.5 -406.0Q2501 -387 2488.5 -350.5Q2476 -314 2476 -263Q2476 -184 2506.0 -139.0Q2536 -94 2590 -94Z" transform="translate(748.2 0)" fill="var(--ink)"/></svg><span>Produktpitch · oktober 2026</span></div>
     <div class="herogrid"><div><span class="eyebrow">Madplan, indkøb og madbudget for familier</span>
-    <h1>Fredag morgen ved I, hvad I skal spise hele ugen. <em class="hl">Og hvad det koster.</em></h1>
+    <h1>Fredag morgen ved I, hvad I skal spise hele ugen. Og hvad det koster.</h1>
     <p class="lede">Madro laver familiens madplan ud fra ugens tilbud og jeres kalender og giver jer en delt indkøbsliste. Hver søndag ser I, hvad ugen kostede mod det, I planlagde.</p>
     <div class="cta">
       <a class="btn solid" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt" target="_blank" rel="noopener">Åbn den klikbare prototype</a>
@@ -304,10 +305,10 @@ footer{padding-block:32px 48px;color:var(--muted);font-size:13.5px;border-top:1p
     <div class="read"><p>Madro er bygget op om ét ugentligt øjeblik. Fredag morgen er planen klar, og resten af ugen handler appen om at følge den, justere den og lære af den.</p></div>
     <div class="rhythm">
       <div class="beat now"><span class="t">Fredag 07:00</span><h3>Næste uges plan er klar</h3><p>Aviserne og kalenderne er læst. I dag viser "Næste uges plan er klar", og børnenes ønsker er taget med, hvor budget og allergier tillader det.</p></div>
-      <div class="beat"><span class="t">Fredag 08:00</span><h3>Ugebrevet kommer</h3><p>Begge voksne får én besked med ugen, tilbuddene og budgettet. Hver dag kan byttes fra Næste uge, men ingen skal godkende. Lørdag kl. 07 gælder planen. Partneren kan åbne et link uden at logge ind.</p></div>
+      <div class="beat"><span class="t">Fredag 08:00</span><h3>Ugebrevet kommer</h3><p>Begge voksne får én besked med ugen, tilbuddene og budgettet. Én voksen siger "Det gør vi" eller bytter en dag, og så er listen klar. Partneren kan åbne et link uden at logge ind.</p></div>
       <div class="beat"><span class="t">Lørdag</span><h3>I handler</h3><p>Delt liste pr. butik, som krydses af live. Det, I allerede har, swipes væk som "Har vi". Eller bestil online, hvor udsolgte varer får en erstatning, I kan sige nej til.</p></div>
       <div class="beat"><span class="t">Hverdage</span><h3>I laver maden</h3><p>Den, der laver mad den dag, får påmindelsen om at gå i gang. Madlavningstilstand med ét trin ad gangen, mængder og timere. Ændrer dagen sig, laves resten af ugen om med et tryk.</p></div>
-      <div class="beat"><span class="t">Efter indkøb</span><h3>Kvitteringen lukker loopet</h3><p>En scanning er bare en bekræftelse. Hver vare får en kategori, og det, Madro er i tvivl om, samles i en kort oprydning. Søndag får I ét tal: hvad ugen kostede mod det planlagte.</p></div>
+      <div class="beat"><span class="t">Efter indkøb</span><h3>Kvitteringen lukker loopet</h3><p>En scanning er bare en bekræftelse. Hver vare får en kategori, og de linjer, der ikke kan placeres, samles i en kort oprydning. Søndag får I ét tal: hvad ugen kostede mod det planlagte.</p></div>
     </div>
   </div>
 </section>
@@ -323,7 +324,7 @@ footer{padding-block:32px 48px;color:var(--muted);font-size:13.5px;border-top:1p
       <div class="uni" style="--u:var(--sky);--u-soft:var(--sky-soft)"><h3>Økonomi</h3><p>Hvad kostede ugen mod det, vi planlagde?</p><ul><li>Plan mod virkelighed og lager</li><li>Kvitteringer med en kort oprydning</li><li>Madkonto som tilvalg</li></ul><div class="tabs"><a href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#okonomi" target="_blank" rel="noopener">Overblik</a><a href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#kvitteringer" target="_blank" rel="noopener">Kvitteringer</a></div></div>
     </div>
     <div class="principles">
-      <div class="pr"><h3>Økonomi som gevinst, ikke som arbejde</h3><p>Planen siger, hvad ugen burde koste, og kvitteringerne viser, hvad den kostede. Søndag kommer ét tal: "891 kr mod planlagt 862 kr, 148 kr sparet på tilbud." Det kan ingen bankapp.</p></div>
+      <div class="pr"><h3>Økonomi som gevinst, ikke som arbejde</h3><p>Planen siger, hvad ugen burde koste, og kvitteringerne viser, hvad den kostede. Søndag kommer ét tal: "891 kr mod planlagt 862 kr, 148 kr sparet på tilbud." Tryk på tallet, og I ser hvilke varer og førpriser det kommer fra. Det kan ingen bankapp.</p></div>
       <div class="pr"><h3>Ingen indtastning</h3><p>E-kvitteringer hentes selv, og en scanning er en bekræftelse. Kun usikre varer vises i en kort oprydning, som kan vente.</p></div>
       <div class="pr"><h3>Budgettet styrer planen</h3><p>Ligger næste uge over budget, foreslår Madro selv et byt, mens der stadig er tid.</p></div>
       <div class="pr"><h3>Månedens madpenge styrer planen</h3><p>Familien skriver, hvad der er til mad i måneden, fx 5.432 kr i oktober. Får I 1.000 kr af mormor, eller må I låne 399 kr til en regning, retter I det med et tryk. Næste plan holder sig til det, der er tilbage, fordelt på de resterende dage, så pengene rækker hele måneden. Det tal, ugens ramme, er det samme overalt i appen, og Økonomi svarer først på ét spørgsmål: rækker pengene til næste udbetaling?</p></div>
@@ -437,7 +438,7 @@ footer{padding-block:32px 48px;color:var(--muted);font-size:13.5px;border-top:1p
       <p class="muted" style="color:var(--muted)">Et forslag til test i beta, ikke en endelig prisstrategi.</p>
       <div class="price">
         <div class="tier"><div class="row"><b>Gratis</b><span class="amt">0 kr</span></div><p>Helt gratis for én person: madplan, liste og tilbud fra alle butikker. Husstande med flere får madplan og delt indkøbsliste med tilbud fra én butik gratis. Partneren kan følge med via et link uden login.</p></div>
-        <div class="tier"><div class="row"><b>Familie</b><span class="amt">39 kr/md.</span></div><p>30 dages gratis prøve. Alle butikker, kalenderregler, kvitteringer, økonomi og ugebrev. Kontosiden viser, hvad Madro har sparet familien, så prisen kan holdes op mod det.</p></div>
+        <div class="tier"><div class="row"><b>Familie</b><span class="amt">39 kr/md.</span></div><p>30 dages gratis prøve. Alle butikker, kalenderregler, kvitteringer, økonomi og ugebrev. Kontosiden viser, hvad familien har sparet på tilbud, vare for vare, så prisen kan holdes op mod det.</p></div>
       </div>
       <p style="font-size:15px;color:var(--muted);margin-top:14px">Eventuelle aftaler med netbutikker må aldrig påvirke, hvilken butik Madro anbefaler. Det står i principperne og i appen.</p>
     </div>
@@ -475,7 +476,7 @@ footer{padding-block:32px 48px;color:var(--muted);font-size:13.5px;border-top:1p
     <h2>Det foreslår jeg, vi gør nu</h2>
     <ol class="next">
       <li>Afklar adgang til tilbudsdata, da det er den største tekniske afhængighed.</li>
-      <li>Test tre antagelser med 8–10 familier, gerne med forskellig økonomi og familieform: at en plan fredag bliver fulgt uden godkendelse, at partneren bruger linket uden at logge ind, og at "plan mod virkelighed" er grund nok til at scanne kvitteringen.</li>
+      <li>Test tre antagelser med 8–10 familier, gerne med forskellig økonomi og familieform: at familien siger ja til fredagens forslag og følger det, at partneren bruger linket uden at logge ind, og at "plan mod virkelighed" er grund nok til at scanne kvitteringen.</li>
       <li>Test "Planen holder ikke i dag" og "Hvem er I?" med 5–8 rigtige brugere fra forskellige husstande, fordi personaerne er konstruerede.</li>
       <li>Gå prototypen igennem og beslut, om de fem key funktioner er de rigtige.</li>
     </ol>
@@ -534,11 +535,11 @@ footer{padding-block:32px 48px;color:var(--muted);font-size:13.5px;border-top:1p
   </div>
 </div>
     </details>
-    <details class="appx" id="drift"><summary>En plan efter 30 sekunder, og derefter kører det af sig selv</summary>
+    <details class="appx" id="drift"><summary>En plan efter 30 sekunder, og et nyt forslag hver fredag</summary>
 <div class="appxbody">
   <div class="wrap">
     <span class="eyebrow">Opstart og drift</span>
-    <h2>En plan efter 30 sekunder, og derefter kører det af sig selv</h2>
+    <h2>En plan efter 30 sekunder, og et nyt forslag hver fredag</h2>
     <div class="read"><p>Madro viser værdien først og spørger bagefter. Tre spørgsmål giver en færdig ugeplan med indkøbsliste. Herefter bliver planen bedre trin for trin, og hvert trin siger, hvad familien får ud af det. Login kommer, når der er noget at gemme, og partneren inviteres, når der er en plan at dele. Invitationen indeholder selve planen: "Mads har lavet ugens madplan. Se den, og tilføj det du mangler på listen." Partneren får to spørgsmål, så det også bliver deres plan.</p></div>
     <div class="phases" style="margin-top:28px">
       <div class="phase"><div class="when"><b>Start</b>30 sekunder</div><div><h3>Postnummer, hvem spiser med og butikker</h3><p>Derefter vises ugeplanen med det samme. <a href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#onbStart" target="_blank" rel="noopener">Se skærmen</a></p></div></div>
@@ -569,8 +570,8 @@ footer{padding-block:32px 48px;color:var(--muted);font-size:13.5px;border-top:1p
         <tbody>
           <tr><td>Hver morgen kl. 06</td><td>Henter nye tilbudsaviser og kører tilbudsovervågeren. Hamstretilbud på familiens faste varer giver besked samme morgen</td></tr>
           <tr><td>Fredag kl. 07, når alle aviser er ude</td><td>Laver næste uges plan. Mangler en butiks avis, prøver Madro igen hver time og senest lørdag kl. 07, så planen aldrig bygger på sidste uges avis</td></tr>
-          <tr><td>Fredag kl. 08</td><td>Én besked til begge voksne. Retter kan byttes, men ingen skal godkende</td></tr>
-          <tr><td>Lørdag kl. 07</td><td>Planen gælder, hvis ingen har ændret den. Listen deles</td></tr>
+          <tr><td>Fredag kl. 08</td><td>Én besked til begge voksne med næste uges forslag. Én siger "Det gør vi" eller bytter</td></tr>
+          <tr><td>Lørdag kl. 07</td><td>Har ingen svaret, minder Madro den anden voksne om forslaget. Planen gælder først, når én har sagt ja, medmindre familien selv har slået "gælder uden ja" til</td></tr>
           <tr><td>Hvert 15. minut</td><td>Kalendere synkroniseres. Ændringer de næste 48 timer giver et forslag om at bytte ret</td></tr>
           <tr><td>Straks</td><td>En scannet kvittering læses med det samme, og budget, kategorier og madkonto opdateres. Drive-mappen og digitale kvitteringer hentes hver time</td></tr>
           <tr><td>Søndag kl. 18</td><td>Én besked: hvad ugen kostede mod det planlagte, og hvad tilbuddene sparede</td></tr>
@@ -579,7 +580,7 @@ footer{padding-block:32px 48px;color:var(--muted);font-size:13.5px;border-top:1p
         </tbody>
       </table>
     </div>
-    <div class="read" style="margin-top:28px"><p><b>Anbefaling: automatisk som standard, manuelt som valg.</b> Hele idéen er at fjerne den ugentlige beslutning, så planen skal komme af sig selv. Ingen skal godkende den: retter kan byttes fredag, og lørdag morgen gælder planen. Ændringer, Madro selv laver, vises med før og efter og en fortryd-knap, og man kan altid trykke "Lav ny plan nu". Familier der handler ind på skæve dage kan slå automatikken fra og kun lave planen, når de beder om det. Det hele styres under <a href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#auto" target="_blank" rel="noopener">Indstillinger · Automatik</a>.</p></div>
+    <div class="read" style="margin-top:28px"><p><b>Anbefaling: et forslag, familien siger ja til.</b> Fredag kommer næste uges forslag. Én voksen siger "Det gør vi" eller bytter en ret, og så er listen klar. Familien bestemmer; Madro gør forarbejdet. Når en familie har brugt Madro nogle uger og stoler på forslagene, kan de selv slå til, at forslaget gælder uden et ja.</p></div>
   </div>
 </div>
     </details>
@@ -588,112 +589,112 @@ footer{padding-block:32px 48px;color:var(--muted);font-size:13.5px;border-top:1p
   <div class="wrap">
     <span class="eyebrow">Alle funktioner</span>
     <h2>Alle atten funktioner</h2>
-    <div class="read"><p>Alt, hvad familien har brug for, kan tilføjes, rettes og slettes i appen: opskrifter, kvitteringer, allergier, præferencer, butikker, budget og overblik. Funktionerne markeret som key er dem, MVP'en skal være bedst til. Hvert kort linker til den skærm i prototypen, hvor funktionen kan ses.</p></div>
+    <div class="read"><p>Alt, hvad familien har brug for, kan tilføjes, rettes og slettes i appen: opskrifter, kvitteringer, allergier, præferencer, butikker, budget og overblik. Hvert kort viser, om funktionen er i appen i dag, delvist, eller kommer senere. Funktionerne markeret som key er dem, MVP'en skal være bedst til. Hvert kort linker til den skærm i prototypen, hvor funktionen kan ses.</p></div>
     <div class="mods">
       <article class="mod">
-        <div class="head"><h3>Familie, allergier og præferencer</h3><span class="code">Familie</span></div>
+        <div class="head"><h3>Familie, allergier og præferencer</h3><span class="status nu">I appen</span><span class="code">Familie</span></div>
         <p>Grundlaget for portioner, smag og hensyn. Alt kan tilføjes, rettes og fjernes.</p>
         <ul><li>Voksne og børn med alder, kost og samvær, fx "lige uger, rejser fredag"</li><li>Hvem der laver mad hvilke dage, så påmindelsen rammer den rigtige</li><li>Allergier og intolerancer pr. person, som altid undgås</li><li>Hvad hver person kan lide og helst vil undgå</li><li>Hvor krydret maden må være</li></ul>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#praef" target="_blank" rel="noopener">Se skærmen</a>
       </article>
       <article class="mod key">
-        <div class="head"><h3>Kalenderforståelse</h3><span class="badge">Key</span></div>
-        <p>Madro læser tid og titel fra familiens kalendere og gør dem til madregler.</p>
+        <div class="head"><h3>Kalenderforståelse</h3><span class="status nu">I appen</span><span class="badge">Key</span></div>
+        <p>Travle aftener i familiens kalendere bliver til hurtige retter.</p>
         <ul><li>Ugens kalender vises i Planlægning, med hvad hver begivenhed betyder for maden</li><li>Fravælg enkelte begivenheder eller en hel kalender, der ikke er relevant</li><li>Google, Apple, Outlook og iCal-links fra fx Holdsport og vagtplaner</li><li>"Nattevagt" giver en ret på højst 25 minutter</li><li>Træning giver en kort ret. Udekamp giver en rest-dag</li><li>"Udlejet" eller ferie betyder ingen aftensmad</li></ul>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#kalender" target="_blank" rel="noopener">Se skærmen</a>
       </article>
       <article class="mod key">
-        <div class="head"><h3>Tilbudsmotor</h3><span class="badge">Key</span></div>
+        <div class="head"><h3>Tilbudsmotor</h3><span class="status nu">I appen</span><span class="badge">Key</span></div>
         <p>Næste uges aviser fra butikkerne nær postnummeret, med gyldighed og kilde.</p>
         <ul><li>Tjekker at avisen gælder den rigtige uge</li><li>Viser hvornår hvert tilbud udløber</li><li>Råt kød og fisk vægtes over færdigretter</li><li>Gætter aldrig en pris. Mangler en kilde, står det der</li></ul>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#tilbud" target="_blank" rel="noopener">Se skærmen</a>
       </article>
       <article class="mod key">
-        <div class="head"><h3>Madplanlæggeren</h3><span class="badge">Key</span></div>
+        <div class="head"><h3>Madplanlæggeren</h3><span class="status nu">I appen</span><span class="badge">Key</span></div>
         <p>Laver ugens plan og forklarer hvorfor hver ret er valgt. Rækkefølgen af hensyn:</p>
         <ol class="prio"><li>Tilbud og økonomi</li><li>Retten passer til varen, fx paneret fisk efter posens anvisning</li><li>Kalenderen</li><li>Sæson</li><li>Protein og grønt hver dag</li><li>Skift mellem kog-dag og rest-dag</li><li>Portioner efter hvem der spiser med, og deres allergier</li><li>Variation og familiens favoritter</li></ol>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#ugen" target="_blank" rel="noopener">Se skærmen</a>
       </article>
       <article class="mod">
-        <div class="head"><h3>Spisetider og påmindelser</h3><span class="code">Planlægning</span></div>
-        <p>Familien sætter sin normale spisetid, og Madro regner baglæns, så I går i gang i tide.</p>
+        <div class="head"><h3>Spisetider og påmindelser</h3><span class="status nu">I appen</span><span class="code">Planlægning</span></div>
+        <p>Familien sætter sin normale spisetid, og påmindelsen kommer, når I skal gå i gang.</p>
         <ul><li>Spisetid for hverdage, fredag og weekend</li><li>Ekstra tid til at dække bord, fx 15 minutter</li><li>Ret på 60 min og spisetid 17:30 giver en påmindelse kl. 16:15</li><li>Tidsplan for aftenen: start, i ovnen, dæk bord, spis</li><li>Udsæt 15 min med et tryk. Spisetiden flyttes, når kalenderen kræver det</li></ul>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#ret" target="_blank" rel="noopener">Se skærmen</a>
       </article>
       <article class="mod">
-        <div class="head"><h3>Ret og opskrift</h3><span class="code">Dagens ret</span></div>
+        <div class="head"><h3>Ret og opskrift</h3><span class="status nu">I appen</span><span class="code">Dagens ret</span></div>
         <p>Hver ret har ingredienser, fremgangsmåde og en begrundelse.</p>
         <ul><li>"Derfor denne ret": tilbud, kalender, hvem der spiser med</li><li>Viser hvad I har, og hvad der er på listen</li><li>Børnevenlig variant og tips til rester</li><li>Byt ret med prisforskel vist, eller marker "vi spiser ude"</li></ul>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#ret" target="_blank" rel="noopener">Se skærmen</a>
       </article>
       <article class="mod key">
-        <div class="head"><h3>Madlavningstilstand</h3><span class="badge">Key</span></div>
+        <div class="head"><h3>Madlavningstilstand</h3><span class="status nu">I appen</span><span class="badge">Key</span></div>
         <p>En hjælp mens maden laves, ikke kun en opskrift at læse før.</p>
         <ul><li>Ét trin ad gangen i stor skrift, der kan læses på afstand</li><li>Mængderne til netop det trin, skaleret til antal personer</li><li>Indbyggede timere og tips, fx hvornår de mindstes portion tages fra</li><li>Skærmen holdes tændt. Stemmestyring kommer i version 1</li><li>Bedøm retten bagefter, så planen bliver bedre</li></ul>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#koge" target="_blank" rel="noopener">Se skærmen</a>
       </article>
       <article class="mod">
-        <div class="head"><h3>Opskriftsbank</h3><span class="code">Opskrifter</span></div>
+        <div class="head"><h3>Opskriftsbank</h3><span class="status delvis">Delvist</span><span class="code">Opskrifter</span></div>
         <p>Familiens egne retter samlet ét sted.</p>
         <ul><li>Tilføj fra et link, skriv selv eller tag billede af en kogebogsside</li><li>Ingredienser matches med varer, tilbud og jeres allergier</li><li>Søg, filtrer, sæt favoritter og slet</li><li>Planlæggeren foretrækker favoritter og godt bedømte retter</li></ul>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#opskrifter" target="_blank" rel="noopener">Se skærmen</a>
       </article>
       <article class="mod key">
-        <div class="head"><h3>Delt indkøbsliste</h3><span class="badge">Key</span></div>
+        <div class="head"><h3>Delt indkøbsliste</h3><span class="status nu">I appen</span><span class="badge">Key</span></div>
         <p>Hele indkøbsoplevelsen fra liste til kvittering.</p>
         <ul><li>Tilføj og fjern varer. Alle ser ændringen med det samme</li><li>Pr. butik eller sorteret efter jeres rute gennem butikken</li><li>Viser hvad der er tilbage at købe for</li><li>Bestil online hos Nemlig.com, og afslut med at scanne kvitteringen</li></ul>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#indkob" target="_blank" rel="noopener">Se skærmen</a>
       </article>
       <article class="mod">
-        <div class="head"><h3>Tilbudsovervåger</h3><span class="code">Hamstr</span></div>
+        <div class="head"><h3>Tilbudsovervåger</h3><span class="status senere">Senere</span><span class="code">Hamstr</span></div>
         <p>Holder øje med de varer, familien bruger meget af, og siger til når det er tid til at hamstre.</p>
         <ul><li>Normalpris og forbrug læres fra kvitteringerne</li><li>Alarm når prisen er under familiens grænse, fx smør under 14 kr</li><li>Foreslår antal ud fra forbrug, holdbarhed, fryserplads og hvornår næste tilbud plejer at komme</li><li>Fremhæves i ugeplanen, på tilbudssiden, på listen og i ugebrevet</li></ul>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#overvag" target="_blank" rel="noopener">Se skærmen</a>
       </article>
       <article class="mod">
-        <div class="head"><h3>Butikker</h3><span class="code">Indkøb</span></div>
+        <div class="head"><h3>Butikker</h3><span class="status delvis">Delvist</span><span class="code">Indkøb</span></div>
         <p>Familiens indkøbsvaner bestemmer, hvordan listen laves.</p>
         <ul><li>Vælg butikker og deres rækkefølge ved lige pris</li><li>Højst antal butikker og hvor meget en ekstra tur skal spare</li><li>Indkøbsdag, afstand og levering</li><li>Butiksrute: afdelingernes rækkefølge i jeres butik</li></ul>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#butikker" target="_blank" rel="noopener">Se skærmen</a>
       </article>
       <article class="mod key">
-        <div class="head"><h3>Kvitteringer og varekategorier</h3><span class="badge">Key</span></div>
+        <div class="head"><h3>Kvitteringer og varekategorier</h3><span class="status nu">I appen</span><span class="badge">Key</span></div>
         <p>Kvitteringen viser præcist hvad familien handler, vare for vare.</p>
         <ul><li>Foto, upload eller e-kvittering. Arkiv der kan slettes fra</li><li>Hver vare får en kategori som kød, mejeri, snacks eller husholdning</li><li>Usikre kategorier markeres og kan rettes. Madro husker rettelsen</li><li>Original gemmes i Google Drive, og varelinjer kan eksporteres til Sheets</li></ul>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#scan" target="_blank" rel="noopener">Se skærmen</a>
       </article>
       <article class="mod">
-        <div class="head"><h3>Madkonto og ikke-madvarer</h3><span class="code">Mellemregning</span></div>
+        <div class="head"><h3>Madkonto og ikke-madvarer</h3><span class="status senere">Senere</span><span class="code">Mellemregning</span></div>
         <p>Køber nogen en tegneserie i Netto med madkontoens kort, vælger I hvem der betaler.</p>
         <ul><li>Varer uden for mad og husholdning fanges på kvitteringen</li><li>Vælg madbudgettet eller en person, også et barn med lommepenge</li><li>Kortets sidste cifre viser om madkontoen eller et personligt kort betalte</li><li>Mellemregning: hvem skylder madkontoen, og hvem har lagt ud</li></ul>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#scan" target="_blank" rel="noopener">Se skærmen</a>
       </article>
       <article class="mod">
-        <div class="head"><h3>Faste varer</h3><span class="code">Indkøb</span></div>
+        <div class="head"><h3>Faste varer</h3><span class="status nu">I appen</span><span class="code">Indkøb</span></div>
         <p>Det, familien altid køber, kommer automatisk på listen.</p>
         <ul><li>Tilføj og fjern varer</li><li>Interval: hver uge, hver 2. uge, månedligt eller kun på tilbud</li><li>Gennemsnitspris lært fra kvitteringerne</li><li>Nye vaner foreslås. Intet tilføjes uden et ja</li></ul>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#fastevarer" target="_blank" rel="noopener">Se skærmen</a>
       </article>
       <article class="mod">
-        <div class="head"><h3>Økonomi og budget</h3><span class="code">Økonomistyring</span></div>
+        <div class="head"><h3>Økonomi og budget</h3><span class="status nu">I appen</span><span class="code">Økonomistyring</span></div>
         <p>Overblik over husholdningens madøkonomi og styring af den.</p>
         <ul><li>Budget pr. måned eller pr. uge, med til- og fradrag midt i måneden</li><li>Planen holder sig til det, der er tilbage af månedens madpenge</li><li>Forbrug pr. uge mod budget og prognose for måneden</li><li>Hvad familien handler, fordelt på kategorier og udvikling</li><li>Budget pr. kategori</li><li>Hvem har betalt, og hvad skal udlignes mellem de voksne</li></ul>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#okonomi" target="_blank" rel="noopener">Se skærmen</a>
       </article>
       <article class="mod">
-        <div class="head"><h3>Noget ændret sig?</h3><span class="code">Genplanlæg</span></div>
+        <div class="head"><h3>Noget ændret sig?</h3><span class="status nu">I appen</span><span class="code">Genplanlæg</span></div>
         <p>Planer holder sjældent hele ugen. Derfor er ændringer en funktion.</p>
         <ul><li>Tryk på en dag i ugeplanen: byt, flyt, spis ude, brug rester eller "flere spiser med"</li><li>"Ingen tid i dag", "vi er færre", "vi har rester"</li><li>Alle ændringer kan fortrydes, og partneren kan se, hvem der ændrede hvad</li><li>Resten af ugen laves om, og købte varer bruges stadig</li><li>Ændringer i kalenderen fanges og foreslås automatisk</li></ul>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#ugen" target="_blank" rel="noopener">Se skærmen</a>
       </article>
       <article class="mod">
-        <div class="head"><h3>Næste uge og ønsker</h3><span class="code">Planlægning</span></div>
+        <div class="head"><h3>Næste uge og ønsker</h3><span class="status senere">Senere</span><span class="code">Planlægning</span></div>
         <p>Familien kan påvirke planen uden at skulle lave den.</p>
         <ul><li>Næste uges plan kan ses og byttes fra fredag</li><li>Planlæg 1, 2 eller 4 uger ad gangen med ét storindkøb til fryseren, påmindelse om at tø op og et lille mellemindkøb af friske varer</li><li>Alle kan ønske retter og stemme på andres ønsker</li><li>"Gentag en god uge" genbruger en uge, der virkede</li><li>Start midt i ugen med en kort plan for de dage, der er tilbage</li></ul>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#naesteuge" target="_blank" rel="noopener">Se skærmen</a>
       </article>
       <article class="mod">
-        <div class="head"><h3>Ugebrev og beskeder</h3><span class="code">Mere</span></div>
+        <div class="head"><h3>Ugebrev og beskeder</h3><span class="status senere">Senere</span><span class="code">Mere</span></div>
         <p>Få, nyttige beskeder. Stilhed resten af tiden.</p>
         <ul><li>Ugebrev fredag på mail og i appen</li><li>"Husk at tø kødet op" aftenen før</li><li>Advarsel ved 90 % af budgettet</li><li>Besked når et tilbud udløber eller en kilde fejler</li></ul>
         <a class="see" href="https://claude.ai/artifact/WneV6fkMPjveVqkcxHBaJt#beskeder" target="_blank" rel="noopener">Se skærmen</a>
