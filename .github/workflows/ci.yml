@@ -57,6 +57,8 @@ jobs:
         run: supabase db start
       - name: Test rækkesikkerhed
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/rls.sql
+      - name: Test sletning af konto og husstand
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/konto.sql
       - name: Test madplan
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/madplan.sql
       - name: Test indkøb

@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -14,6 +15,7 @@ import { useHousehold } from '@/providers/household';
 
 // Første gang efter login: opret en husstand, eller gå med i en med en invitation.
 export function Onboarding({ initialToken }: { initialToken?: string }) {
+  const router = useRouter();
   const { refresh } = useHousehold();
   const [mode, setMode] = useState<'create' | 'join'>(initialToken ? 'join' : 'create');
   const [name, setName] = useState('');
@@ -103,6 +105,8 @@ export function Onboarding({ initialToken }: { initialToken?: string }) {
           {error}
         </ThemedText>
       )}
+
+      <Button variant="secondary" title="Din konto: log ud eller slet" onPress={() => router.navigate('/konto')} />
     </Screen>
   );
 }

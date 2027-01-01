@@ -116,6 +116,7 @@ export function Household() {
 
       <ListGroup>
         <ListRow title="Send fejl eller forslag" onPress={() => router.push('/feedback')} />
+        <ListRow title="Din konto" value="Slet konto eller husstand" onPress={() => router.push('/konto')} />
         <ListRow title="Log ud" danger onPress={() => supabase.auth.signOut()} />
       </ListGroup>
 
