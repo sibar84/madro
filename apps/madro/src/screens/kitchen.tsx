@@ -3,7 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { PlateBand } from '@/components/brand/snit';
+import { Plate } from '@/components/brand/snit';
 import { Button } from '@/components/button';
 import { ListGroup, ListRow } from '@/components/list-row';
 import { Ring } from '@/components/brand/ring';
@@ -20,7 +20,8 @@ import { mondayOf } from '@/planner/engine';
 import { RecipeCard } from '@/screens/recipe-card';
 import { names } from '@/planner/texts';
 import { fetchPantry } from '@/lib/pantry';
-import { expiryLabel, useFirst, type PantryItem } from '@/pantry/pantry';
+import { daysLeft, expiryLabel, useFirst, type PantryItem } from '@/pantry/pantry';
+import { useTheme } from '@/hooks/use-theme';
 import { useHousehold } from '@/providers/household';
 
 /** Dagens ret med tidsplan. Spisetid og påmindelse rettes under Spisetid og påmindelse. */
@@ -46,22 +47,42 @@ export function Kitchen() {
     <Screen tabs>
       <TabHeader title="Køkken" universe="kokken" />
 
+      <View style={styles.section}>
+        <ThemedText type="head">Brug først</ThemedText>
+        {first.length > 0 ? (
+          <View style={styles.shelf}>
+            {first.slice(0, 6).map((item) => (
+              <UseFirst key={item.id} item={item} date={date} />
+            ))}
+          </View>
+        ) : (
+          <ThemedText themeColor="textSecondary">
+            {pantry.length > 0
+              ? 'Intet i køleskabet skal bruges de næste dage.'
+              : 'Skriv, hvad I har i køleskabet, så minder Madro jer om det, der skal bruges, før det bliver for gammelt.'}
+          </ThemedText>
+        )}
+        <Button title={pantry.length > 0 ? 'Se alt i huset' : 'Skriv, hvad I har'} variant="secondary" onPress={() => router.navigate('/lager')} />
+      </View>
+
       {loading ? (
         <Ring label="Henter dagens ret" />
       ) : dish && tonight ? (
         <ThemedView type="card" style={[styles.card, styles.clip]}>
-          <View style={styles.band}>
-            <PlateBand dish={dish.name} />
+          <View style={styles.dishRow}>
+            <Plate dish={dish.name} size={72} />
+            <View style={styles.grow}>
+              <ThemedText type="cap" themeColor="textSecondary">
+                I aften
+              </ThemedText>
+              <ThemedText type="title">{dish.name}</ThemedText>
+              {eaters.length > 0 && (
+                <ThemedText type="sub" themeColor="textSecondary">
+                  Til {names(eaters)}
+                </ThemedText>
+              )}
+            </View>
           </View>
-          <ThemedText type="cap" themeColor="textSecondary">
-            Dagens ret
-          </ThemedText>
-          <ThemedText type="title">{dish.name}</ThemedText>
-          {eaters.length > 0 && (
-            <ThemedText type="sub" themeColor="textSecondary">
-              Til {names(eaters)}
-            </ThemedText>
-          )}
 
           <View style={styles.timeline} accessibilityRole="list">
             <TimeRow time={startTime(dinner, dish.effort)} label="Gå i gang" />
@@ -94,24 +115,6 @@ export function Kitchen() {
 
       {dish && tonight && <RecipeCard key={dish.id} dishId={dish.id} dishName={dish.name} />}
 
-      <ThemedView type="card" style={styles.card}>
-        <ThemedText type="head">Brug først</ThemedText>
-        {first.length > 0 ? (
-          first.slice(0, 5).map((item) => (
-            <ThemedText key={item.id}>
-              {item.name}: {expiryLabel(item, date).toLowerCase()}
-            </ThemedText>
-          ))
-        ) : (
-          <ThemedText themeColor="textSecondary">
-            {pantry.length > 0
-              ? 'Intet i lageret skal bruges de næste dage.'
-              : 'Skriv, hvad I har i huset, så minder Madro jer om det, der skal bruges.'}
-          </ThemedText>
-        )}
-        <Button title="Se lageret" variant="secondary" onPress={() => router.navigate('/lager')} />
-      </ThemedView>
-
       <ListGroup>
         <ListRow
           title="Spisetid og påmindelse"
@@ -120,6 +123,32 @@ export function Kitchen() {
         />
       </ListGroup>
     </Screen>
+  );
+}
+
+/** En vare i køleskabet som en prik med dage tilbage, tydeligst når den skal bruges i dag. */
+function UseFirst({ item, date }: { item: PantryItem; date: string }) {
+  const theme = useTheme();
+  const left = daysLeft(item, date) ?? 0;
+  const urgent = left <= 0;
+  return (
+    <View style={styles.food} accessibilityLabel={`${item.name}: ${expiryLabel(item, date).toLowerCase()}`}>
+      <View
+        style={[
+          styles.dot,
+          { borderColor: theme.text, backgroundColor: urgent ? theme.text : 'transparent' },
+        ]}>
+        <ThemedText type="head" style={urgent && { color: theme.background }}>
+          {Math.max(0, left)}
+        </ThemedText>
+      </View>
+      <ThemedText type="sub" numberOfLines={2} style={styles.foodName}>
+        {item.name}
+      </ThemedText>
+      <ThemedText type="foot" themeColor={left < 0 ? 'bad' : 'textSecondary'} style={styles.foodName}>
+        {expiryLabel(item, date)}
+      </ThemedText>
+    </View>
   );
 }
 
@@ -143,10 +172,38 @@ const styles = StyleSheet.create({
   clip: {
     overflow: 'hidden',
   },
-  band: {
-    marginTop: -Spacing.four,
-    marginHorizontal: -Spacing.four,
-    marginBottom: Spacing.two,
+  section: {
+    gap: Spacing.two,
+  },
+  shelf: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.three,
+  },
+  food: {
+    width: 96,
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
+  dot: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  foodName: {
+    textAlign: 'center',
+  },
+  dishRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  grow: {
+    flex: 1,
+    gap: 2,
   },
   timeline: {
     gap: Spacing.two,

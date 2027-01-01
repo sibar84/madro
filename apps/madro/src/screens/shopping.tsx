@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
+import { ProgressRing } from '@/components/brand/progress-ring';
 import { Ring } from '@/components/brand/ring';
 import { Screen } from '@/components/screen';
 import { ShoppingRow } from '@/components/shopping-row';
@@ -78,6 +79,22 @@ export function Shopping() {
         </ThemedText>
       )}
 
+      {visible.length > 0 && (
+        <View style={styles.progress}>
+          <ProgressRing
+            value={inBasket.length / visible.length}
+            label={`${inBasket.length} af ${visible.length} varer er i kurven`}>
+            <ThemedText type="head">{toBuy.length}</ThemedText>
+          </ProgressRing>
+          <View style={styles.grow}>
+            <ThemedText type="title">{toBuy.length === 0 ? 'Alt er i kurven' : `${toBuy.length} ${toBuy.length === 1 ? 'vare' : 'varer'} tilbage`}</ThemedText>
+            <ThemedText type="sub" themeColor="textSecondary">
+              {inBasket.length} af {visible.length} er i kurven
+            </ThemedText>
+          </View>
+        </View>
+      )}
+
       <View style={styles.addRow}>
         <View style={styles.grow}>
           <TextField
@@ -114,11 +131,6 @@ export function Shopping() {
               {section.items.map(row)}
             </View>
           ))}
-          {toBuy.length === 0 && (
-            <ThemedText type="head" accessibilityRole="header">
-              Alt er i kurven.
-            </ThemedText>
-          )}
           {inBasket.length > 0 && (
             <View style={styles.section}>
               <ThemedText type="cap" themeColor="textSecondary">
@@ -158,6 +170,11 @@ const styles = StyleSheet.create({
   },
   link: {
     flexGrow: 1,
+  },
+  progress: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
   },
   addRow: {
     flexDirection: 'row',
