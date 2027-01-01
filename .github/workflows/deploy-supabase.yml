@@ -3,6 +3,7 @@ name: Udrul database
 # Kører, når migrationer eller Supabase-opsætning ændres på main.
 # Kræver hemmelighederne SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF og SUPABASE_DB_PASSWORD.
 # ANTHROPIC_API_KEY lægges som hemmelighed i Supabase til kvitteringslæsningen, hvis den findes.
+# SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID og _SECRET slår login med Google til, hvis begge findes.
 on:
   push:
     branches: [main]
@@ -25,6 +26,8 @@ jobs:
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID }}
+      SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - name: Spring over, hvis Supabase ikke er sat op endnu
@@ -48,6 +51,13 @@ jobs:
       - name: Migrationer
         if: steps.ready.outputs.ok == 'true'
         run: supabase db push
+      # Google står som slået fra i config.toml, så en udrulning uden nøglerne ikke fejler.
+      # Findes begge hemmeligheder, slås det til, før opsætningen skubbes.
+      - name: Login med Google
+        if: steps.ready.outputs.ok == 'true' && env.SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID != '' && env.SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET != ''
+        run: |
+          sed -i '/^\[auth.external.google\]/,/^\[/ s/^enabled = false/enabled = true/' supabase/config.toml
+          grep -A1 '^\[auth.external.google\]' supabase/config.toml
       - name: Login-opsætning og mailskabeloner
         if: steps.ready.outputs.ok == 'true'
         run: supabase config push --project-ref "$PROJECT_REF" --yes
