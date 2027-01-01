@@ -90,7 +90,7 @@ export function CalendarSync({ weekStart, onBusyDays }: { weekStart: string; onB
             placeholder="https://"
           />
           <Button title="Gem og hent" onPress={onSave} loading={busy} disabled={url.trim().length < 8} />
-          <Button title="Annuller" variant="secondary" onPress={() => setAdding(false)} disabled={busy} />
+          <Button title="Fortryd" variant="secondary" onPress={() => setAdding(false)} disabled={busy} />
         </>
       ) : (
         <Button title="Brug familiens kalender" variant="secondary" onPress={() => setAdding(true)} />

@@ -58,7 +58,7 @@ export function Feedback() {
         maxLength={FEEDBACK_MAX}
         style={styles.input}
       />
-      <Button title="Send" onPress={onSend} loading={busy} disabled={message.trim().length === 0} />
+      <Button title="Send beskeden" onPress={onSend} loading={busy} disabled={message.trim().length === 0} />
       {error && <Notice>{error}</Notice>}
     </Screen>
   );

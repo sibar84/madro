@@ -408,7 +408,7 @@ function ReceiptRow({
       {(receipt.status === 'failed' || stale) && (
         <View style={styles.actions}>
           <Button title="Prøv igen" variant="secondary" onPress={onRetry} style={styles.action} />
-          <Button title="Slet" variant="secondary" onPress={onDelete} style={styles.action} />
+          <Button title="Slet kvitteringen" variant="secondary" onPress={onDelete} style={styles.action} />
         </View>
       )}
     </ReceiptStrip>

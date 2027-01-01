@@ -111,7 +111,7 @@ export function Pantry() {
                   </ThemedText>
                 </View>
                 <Button
-                  title="Brugt"
+                  title="Brugt op"
                   variant="secondary"
                   accessibilityLabel={`${item.name} er brugt eller smidt ud`}
                   onPress={() => onRemove(item)}

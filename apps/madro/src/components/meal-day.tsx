@@ -135,7 +135,7 @@ export function MealDay({
           )}
           {dish?.recipe_url && (
             <Button
-              title="Opskrift"
+              title="Se opskriften"
               variant="secondary"
               accessibilityHint="Åbner opskriften i browseren"
               onPress={() => WebBrowser.openBrowserAsync(dish.recipe_url!)}

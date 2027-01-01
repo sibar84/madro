@@ -83,7 +83,7 @@ export function Plan() {
           </ThemedText>
           <ThemedText>{names(persons)}</ThemedText>
         </View>
-        <Button title="Ret" variant="secondary" onPress={() => router.push('/husstand')} />
+        <Button title="Ret" accessibilityLabel="Ret hvem der spiser med" variant="secondary" onPress={() => router.push('/husstand')} />
       </View>
 
       <View style={styles.row}>
@@ -95,7 +95,11 @@ export function Plan() {
             {offers.length === 0 ? 'Ingen endnu' : offers.length === 1 ? '1 tilbud' : `${offers.length} tilbud`}
           </ThemedText>
         </View>
-        <Button title="Tilbud" variant="secondary" onPress={() => router.push('/tilbud')} />
+        <Button
+          title={offers.length === 0 ? 'Tilføj tilbud' : 'Se tilbud'}
+          variant="secondary"
+          onPress={() => router.push('/tilbud')}
+        />
       </View>
 
       <ThemedText type="sub" themeColor="textSecondary">

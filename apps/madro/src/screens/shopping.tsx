@@ -148,7 +148,7 @@ export function Shopping() {
       {canEditStaples && (
         <View style={styles.links}>
           <Button title="Faste varer" variant="secondary" onPress={() => router.push('/faste-varer')} style={styles.link} />
-          <Button title="Tilbud" variant="secondary" onPress={() => router.push('/tilbud')} style={styles.link} />
+          <Button title="Ugens tilbud" variant="secondary" onPress={() => router.push('/tilbud')} style={styles.link} />
         </View>
       )}
       <ThemedText type="foot" themeColor="textSecondary">
