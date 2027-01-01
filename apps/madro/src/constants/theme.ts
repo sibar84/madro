@@ -153,3 +153,7 @@ export const DisplayTracking = {
 // På web ligger fanebjælken (ca. 84 px) oven på indholdet, så det sidste skal kunne rulles fri af den.
 export const BottomTabInset = Platform.select({ ios: 50, android: 80, web: 76 }) ?? 0;
 export const MaxContentWidth = 720;
+/** Fra denne bredde får de skærme, der har to spalter, dem side om side (iPad på tværs, computer). */
+export const WideBreakpoint = 1000;
+/** Bredden til skærme med to spalter. Én spalte holder sig til MaxContentWidth. */
+export const WideContentWidth = 1120;

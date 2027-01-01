@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
+import { Columns } from '@/components/columns';
 import { MealDay } from '@/components/meal-day';
 import { WeekStrip } from '@/components/week-strip';
 import { Ring } from '@/components/brand/ring';
@@ -167,7 +168,7 @@ export function Plan() {
   );
 
   return (
-    <Screen tabs>
+    <Screen tabs wide={!!plan}>
       <TabHeader title="Plan" universe="plan" />
 
       <ChipRow>
@@ -184,44 +185,53 @@ export function Plan() {
             <ThemedText themeColor="textSecondary">Der er ikke lavet et forslag til ugen endnu.</ThemedText>
           )}
 
-          {plan && (
-            <WeekStrip days={plan.days} dishes={dishes} selected={selected} today={date} onSelect={setPicked} />
-          )}
+          <Columns
+            start={
+              <>
+              {plan && (
+                <WeekStrip days={plan.days} dishes={dishes} selected={selected} today={date} onSelect={setPicked} />
+              )}
 
-          {selectedDay && (
-            <MealDay
-              key={selectedDay.date}
-              label={
-                selectedDay.date === date
-                  ? `I dag · ${dateLabel(selectedDay.date, selectedDay.weekday)}`
-                  : dateLabel(selectedDay.date, selectedDay.weekday)
-              }
-              highlight={selectedDay.date === date}
-              past={selectedDay.date < date}
-              day={selectedDay}
-              dish={selectedDay.dishId ? dishes.get(selectedDay.dishId) : undefined}
-              persons={persons}
-              onSwap={
-                canEdit
-                  ? () =>
-                      router.push({
-                        pathname: '/byt-ret',
-                        params: { uge: weekStart, dag: selectedDay.date },
-                      })
-                  : undefined
-              }
-              art="plate"
-              offers={offers}
-            />
-          )}
+              {selectedDay && (
+                <MealDay
+                  key={selectedDay.date}
+                  label={
+                    selectedDay.date === date
+                      ? `I dag · ${dateLabel(selectedDay.date, selectedDay.weekday)}`
+                      : dateLabel(selectedDay.date, selectedDay.weekday)
+                  }
+                  highlight={selectedDay.date === date}
+                  past={selectedDay.date < date}
+                  day={selectedDay}
+                  dish={selectedDay.dishId ? dishes.get(selectedDay.dishId) : undefined}
+                  persons={persons}
+                  onSwap={
+                    canEdit
+                      ? () =>
+                          router.push({
+                            pathname: '/byt-ret',
+                            params: { uge: weekStart, dag: selectedDay.date },
+                          })
+                      : undefined
+                  }
+                  art="plate"
+                  offers={offers}
+                />
+              )}
+              </>
+            }
+            end={
+              <>
+              {plan && <Agreement plan={plan} persons={persons} canEdit={canEdit} saving={saving} onAgree={agree} />}
 
-          {plan && <Agreement plan={plan} persons={persons} canEdit={canEdit} saving={saving} onAgree={agree} />}
+              {plan && cost !== null && (
+                <PlanPrice cost={cost} budget={budget} onSetBudget={canEdit ? () => router.push('/budget') : undefined} />
+              )}
 
-          {plan && cost !== null && (
-            <PlanPrice cost={cost} budget={budget} onSetBudget={canEdit ? () => router.push('/budget') : undefined} />
-          )}
-
-          {plan && settings}
+              {plan && settings}
+              </>
+            }
+          />
         </>
       )}
 

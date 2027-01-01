@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, Spacing, WideContentWidth } from '@/constants/theme';
 
 type ScreenProps = {
   children: ReactNode;
@@ -16,16 +16,22 @@ type ScreenProps = {
   title?: string;
   /** En linje under titlen, fx husstandens navn. */
   subtitle?: string;
+  /** Skærmen bruger <Columns>, så den må blive bredere på store skærme. */
+  wide?: boolean;
 };
 
 /** Fælles ramme for en skærm: sikker afstand til kanter og en læsevenlig bredde på web. */
-export function Screen({ children, tabs = false, title, subtitle }: ScreenProps) {
+export function Screen({ children, tabs = false, title, subtitle, wide = false }: ScreenProps) {
   return (
     <ThemedView style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={tabs ? ['top'] : title ? ['bottom'] : ['top', 'bottom']}>
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[styles.content, tabs && { paddingBottom: BottomTabInset + Spacing.four }]}>
+          contentContainerStyle={[
+            styles.content,
+            wide && { maxWidth: WideContentWidth },
+            tabs && { paddingBottom: BottomTabInset + Spacing.four },
+          ]}>
           {title && (
             <View style={styles.title}>
               <ThemedText type="large" accessibilityRole="header">

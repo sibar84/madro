@@ -6,6 +6,7 @@ import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { ProgressRing } from '@/components/brand/progress-ring';
+import { Columns } from '@/components/columns';
 import { Ring } from '@/components/brand/ring';
 import { ReceiptStrip } from '@/components/receipt-strip';
 import { Notice } from '@/components/notice';
@@ -134,77 +135,84 @@ export function Economy() {
   }
 
   return (
-    <Screen tabs>
+    <Screen tabs wide>
       <TabHeader title="Økonomi" universe="okonomi" />
 
-      <BudgetCard
-        budget={household?.food_budget ?? null}
-        spent={spent.total}
-        weeks={spent.weeks}
-        period={period}
-        date={today()}
-        onEdit={canEdit ? () => router.push('/budget') : undefined}
-      />
-
-      <View style={styles.section}>
-        <ThemedText type="head">Kvitteringer</ThemedText>
-        <ThemedText themeColor="textSecondary">
-          Tag et billede af kvitteringen, så kommer varerne med i madbudgettet.
-        </ThemedText>
-        <View style={styles.actions}>
-          {Platform.OS !== 'web' && (
-            <Button
-              title="Scan kvittering"
-              variant="primary"
-              onPress={() => onScan('camera')}
-              loading={scanning}
-              style={styles.action}
-            />
-          )}
-          <Button
-            title={Platform.OS === 'web' ? 'Vælg billede af kvittering' : 'Vælg billede'}
-            variant={Platform.OS === 'web' ? 'primary' : 'secondary'}
-            onPress={() => onScan('library')}
-            loading={scanning && Platform.OS === 'web'}
-            disabled={scanning}
-            style={styles.action}
+      <Columns
+        start={
+          <BudgetCard
+            budget={household?.food_budget ?? null}
+            spent={spent.total}
+            weeks={spent.weeks}
+            period={period}
+            date={today()}
+            onEdit={canEdit ? () => router.push('/budget') : undefined}
           />
-        </View>
-        {scanning && (
-          <ThemedText type="sub" themeColor="textSecondary" accessibilityLiveRegion="polite">
-            Læser kvitteringen …
-          </ThemedText>
-        )}
-      </View>
+        }
+        end={
+          <>
+            <View style={styles.section}>
+              <ThemedText type="head">Kvitteringer</ThemedText>
+              <ThemedText themeColor="textSecondary">
+                Tag et billede af kvitteringen, så kommer varerne med i madbudgettet.
+              </ThemedText>
+              <View style={styles.actions}>
+                {Platform.OS !== 'web' && (
+                  <Button
+                    title="Scan kvittering"
+                    variant="primary"
+                    onPress={() => onScan('camera')}
+                    loading={scanning}
+                    style={styles.action}
+                  />
+                )}
+                <Button
+                  title={Platform.OS === 'web' ? 'Vælg billede af kvittering' : 'Vælg billede'}
+                  variant={Platform.OS === 'web' ? 'primary' : 'secondary'}
+                  onPress={() => onScan('library')}
+                  loading={scanning && Platform.OS === 'web'}
+                  disabled={scanning}
+                  style={styles.action}
+                />
+              </View>
+              {scanning && (
+                <ThemedText type="sub" themeColor="textSecondary" accessibilityLiveRegion="polite">
+                  Læser kvitteringen …
+                </ThemedText>
+              )}
+            </View>
 
-      {error && <Notice>{error}</Notice>}
+            {error && <Notice>{error}</Notice>}
 
-      {inbox.length > 0 && (
-        <View style={styles.section}>
-          <ThemedText type="head">Tjek {inbox.length === 1 ? 'en linje' : `${inbox.length} linjer`}</ThemedText>
-          <ThemedText themeColor="textSecondary">
-            Hvad er det her? Vælg en kategori, så tæller det rigtigt i budgettet.
-          </ThemedText>
-          {inbox.map(({ line, receipt }) => (
-            <InboxLine key={line.id} line={line} receipt={receipt} onConfirm={(c) => onConfirm(line, c)} />
-          ))}
-        </View>
-      )}
+            {inbox.length > 0 && (
+              <View style={styles.section}>
+                <ThemedText type="head">Tjek {inbox.length === 1 ? 'en linje' : `${inbox.length} linjer`}</ThemedText>
+                <ThemedText themeColor="textSecondary">
+                  Hvad er det her? Vælg en kategori, så tæller det rigtigt i budgettet.
+                </ThemedText>
+                {inbox.map(({ line, receipt }) => (
+                  <InboxLine key={line.id} line={line} receipt={receipt} onConfirm={(c) => onConfirm(line, c)} />
+                ))}
+              </View>
+            )}
 
-      {loading ? (
-        <Ring label="Henter kvitteringerne" />
-      ) : (
-        receipts.length > 0 && (
-          <View style={styles.section}>
-            <ThemedText type="cap" themeColor="textSecondary">
-              Seneste kvitteringer
-            </ThemedText>
-            {receipts.slice(0, 20).map((receipt) => (
-              <ReceiptRow key={receipt.id} receipt={receipt} now={loadedAt} onRetry={() => onRetry(receipt)} onDelete={() => onDelete(receipt)} />
-            ))}
-          </View>
-        )
-      )}
+            {loading ? (
+              <Ring label="Henter kvitteringerne" />
+            ) : (
+              receipts.length > 0 && (
+                <View style={styles.section}>
+                  <ThemedText type="cap" themeColor="textSecondary">
+                    Seneste kvitteringer
+                  </ThemedText>
+                  {receipts.slice(0, 20).map((receipt) => (
+                    <ReceiptRow key={receipt.id} receipt={receipt} now={loadedAt} onRetry={() => onRetry(receipt)} onDelete={() => onDelete(receipt)} />
+                  ))}
+                </View>
+              )
+            )}
+          </>
+        }
+      />
     </Screen>
   );
 }
