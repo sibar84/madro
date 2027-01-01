@@ -138,7 +138,7 @@ export function RecipeCard({ dishId, dishName }: { dishId: string; dishName: str
             </View>
           ) : suggestions && suggestions.length > 0 ? (
             <>
-              <ThemedText themeColor="textSecondary">Madro fandt de her opskrifter på {dishName}. Vælg én, så får du den trin for trin med timere.</ThemedText>
+              <ThemedText themeColor="textSecondary">Her er opskrifter på {dishName}. Vælg én, så får du den trin for trin med timere.</ThemedText>
               {suggestions.map((s) => (
                 <View key={s.url} style={styles.suggestion}>
                   <View style={styles.grow}>

@@ -272,7 +272,7 @@ function BudgetCard({
         <>
           <ThemedText type="title">Hvor meget må maden koste?</ThemedText>
           <ThemedText themeColor="textSecondary">
-            Sæt et madbudget fra lønningsdag til lønningsdag. Så fordeler Madro det på dagene, og planen tager hensyn til
+            Sæt et madbudget fra lønningsdag til lønningsdag. Så fordeles det på dagene, og planen tager hensyn til
             det, når den vælger retter.
           </ThemedText>
         </>

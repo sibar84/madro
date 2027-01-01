@@ -194,7 +194,7 @@ export function Offers() {
   return (
     <Screen title="Tilbud">
       <ThemedText themeColor="textSecondary">
-        Madro læser ugens aviser fra jeres butikker og vælger oftere retter med varer på tilbud, så ugen bliver
+        Ugens aviser fra jeres butikker bliver læst, og planen vælger oftere retter med varer på tilbud, så ugen bliver
         billigere. I kan også taste et tilbud ind selv.
       </ThemedText>
 
@@ -202,7 +202,7 @@ export function Offers() {
         <ThemedText type="head">Ugens aviser</ThemedText>
         {sources.length === 0 ? (
           <ThemedText themeColor="textSecondary">
-            Gem et link til avisen for hver butik, I handler i. Madro læser den af sig selv, når der kommer en ny.
+            Gem et link til avisen for hver butik, I handler i. Den nye avis bliver læst, når den kommer.
           </ThemedText>
         ) : (
           sources.map((source) => (

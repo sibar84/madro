@@ -11,7 +11,7 @@ import type { CatalogDish, FamilyMember } from '@/lib/meal-plan';
 import { offersFor, type Offer, type PlannedDay } from '@/planner/engine';
 import { allergyText } from '@/household/people';
 import { useTheme } from '@/hooks/use-theme';
-import { names, reasonText } from '@/planner/texts';
+import { mainReason, names, reasonText } from '@/planner/texts';
 
 type MealDayProps = {
   label: string;
@@ -60,9 +60,10 @@ export function dayFacts(day: PlannedDay, dish: CatalogDish | undefined, persons
   const eaters = persons.filter((p) => day.eaters.includes(p.id));
   const missing = persons.filter((p) => !day.eaters.includes(p.id));
   const deal = dish ? offersFor(dish, offers, day.date)[0] : undefined;
-  const reasons = day.reasons.map((r) => reasonText(r, eaters, deal)).filter(Boolean);
+  const main = mainReason(day.reasons);
+  const reason = main ? reasonText(main, eaters, deal) : null;
   const allergy = dish ? allergyLine(dish, eaters) : null;
-  return { eaters, missing, reasons, allergy };
+  return { eaters, missing, reason, allergy };
 }
 
 /** Én dags aftensmad med begrundelser, hvem der spiser med, og knapper til at bytte og se opskriften. */
@@ -82,7 +83,7 @@ export function MealDay({
   // På smalle telefoner (320 pt) giver en mindre tallerken retten plads til at stå på få linjer.
   const { width } = useWindowDimensions();
   const plateSize = width < 380 ? 72 : 112;
-  const { eaters, missing, reasons, allergy } = dayFacts(day, dish, persons, offers);
+  const { eaters, missing, reason, allergy } = dayFacts(day, dish, persons, offers);
   const title = dish?.name ?? (day.dishId ? 'Retten findes ikke længere' : 'Ingen aftensmad');
 
   return (
@@ -116,11 +117,11 @@ export function MealDay({
         </>
       )}
 
-      {reasons.length > 0 && (
+      {reason ? (
         <ThemedText type="sub" themeColor="textSecondary">
-          {reasons.join(' · ')}
+          {reason}
         </ThemedText>
-      )}
+      ) : null}
       {allergy && (
         <AllergyLine safe={allergy.safe} text={allergy.text} />
       )}

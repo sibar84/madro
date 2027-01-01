@@ -95,7 +95,7 @@ export function Pantry() {
       {sorted.length === 0 ? (
         <EmptyState
           title="Lageret er tomt"
-          body="Skriv det, der ligger i køleskabet, fryseren og skabet. Så minder Madro jer om det, før det bliver for gammelt."
+          body="Skriv det, der ligger i køleskabet, fryseren og skabet. Så får I besked, før det bliver for gammelt."
         />
       ) : (
         <ThemedView type="card" style={styles.card}>
