@@ -36,7 +36,7 @@ export function Plan() {
   const { household } = useHousehold();
   const thisWeek = mondayOf(today());
   const [weekStart, setWeekStart] = useState(thisWeek);
-  const { persons, dishes, plan, loading, saving, error, budget, offers, cost, makePlan, agree, restore } =
+  const { persons, dishes, plan, loading, saving, error, budget, offers, pantry, cost, makePlan, agree, restore } =
     useMealPlan(weekStart);
   const date = today();
   // En ny plan for en uge, der allerede har en, skal bekræftes, og kan fortrydes bagefter.
@@ -235,6 +235,7 @@ export function Plan() {
                     }
                     art="plate"
                     offers={offers}
+                    pantry={pantry}
                   />
                 )}
               </>

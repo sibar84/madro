@@ -45,7 +45,8 @@ export type ReasonCode =
   | 'billig'
   | 'ingen_hjemme'
   | 'ingen_ret'
-  | 'kunne_lide';
+  | 'kunne_lide'
+  | 'brug_foerst';
 
 export type PlannedDay = {
   /** YYYY-MM-DD */
@@ -76,8 +77,17 @@ export type PlanInput = {
   offers?: Offer[];
   /** Familiens tommel op og ned. Styrer, hvilke retter der kommer igen. */
   ratings?: Rating[];
+  /** Det, familien har i køleskabet og skabet. Varer, der snart skal bruges, trækker retter til sig. */
+  pantry?: PantryFood[];
   seed?: string;
 };
+
+/** En vare i huset. Uden dato tæller den ikke som noget, der skal bruges først. */
+export type PantryFood = { name: string; expires_on: string | null; place?: string };
+
+/** Så mange dage før udløb tæller en vare som "brug først". */
+const USE_FIRST_DAYS = 3;
+const USE_FIRST = 5;
 
 /** Én persons tommel op (1) eller ned (-1) for en ret, den seneste gang de fik den. */
 export type Rating = { dishId: string; personId: string; rating: 1 | -1 };
@@ -155,6 +165,23 @@ export function offersFor(dish: Dish, offers: Offer[], date: string): OfferMatch
     });
   }
   return matches.sort((a, b) => Number(b.main) - Number(a.main) || b.saving - a.saving);
+}
+
+const dayNo = (date: string) => Math.round(Date.parse(`${date}T12:00:00Z`) / 86_400_000);
+
+/**
+ * Varer fra huset, som retten bruger, og som skal spises senest på dagen eller få dage efter.
+ * Frost tæller ikke: den holder. En vare, der er udløbet før dagen, tæller heller ikke.
+ */
+export function pantryFor(dish: Dish, pantry: PantryFood[], date: string): PantryFood[] {
+  const parts = ingredientParts(dish);
+  return pantry
+    .filter((item) => {
+      if (!item.expires_on || item.place === 'fryser') return false;
+      const left = dayNo(item.expires_on) - dayNo(date);
+      return left >= 0 && left <= USE_FIRST_DAYS && parts.some((p) => offerFits(item.name, p.text));
+    })
+    .sort((a, b) => a.expires_on!.localeCompare(b.expires_on!));
 }
 
 /** Hvor stor en del af rettens pris tilbuddene sparer. Én besparelse pr. ingrediens. */
@@ -296,6 +323,7 @@ type DayContext = {
   target: number | null;
   offers: Offer[];
   ratings: RatingIndex;
+  pantry: PantryFood[];
 };
 
 type RatingIndex = Map<string, Map<string, 1 | -1>>;
@@ -360,11 +388,16 @@ function score(dish: Dish, ctx: DayContext, recent: Set<string>, seed: string): 
   const th = thumbs(dish, ctx);
   s += THUMB_UP * th.up + THUMB_DOWN * th.down;
 
+  // Det, der skal bruges snart, trækker mest den første dag, det kan nås.
+  const first = pantryFor(dish, ctx.pantry, ctx.date)[0];
+  if (first) s += USE_FIRST + Math.max(0, USE_FIRST_DAYS - (dayNo(first.expires_on!) - dayNo(ctx.date)));
+
   return s + 3 * noise(`${seed}|${ctx.date}|${dish.id}`);
 }
 
 function reasonsFor(dish: Dish, ctx: DayContext, filtered: boolean): ReasonCode[] {
   const reasons: ReasonCode[] = [];
+  if (pantryFor(dish, ctx.pantry, ctx.date).length > 0) reasons.push('brug_foerst');
   if (offersFor(dish, ctx.offers, ctx.date).length > 0) reasons.push('tilbud');
   if (ctx.busy && dish.effort === 'hurtig') reasons.push('travl_dag');
   if (filtered) reasons.push('hensyn');
@@ -460,6 +493,13 @@ function contextFor(input: PlanInput, offset: number, chosen: (Dish | undefined)
     target: targetFor(input, offset),
     offers: input.offers ?? [],
     ratings: indexRatings(input.ratings),
+    // En vare, som en anden dag i ugen allerede bruger, er spist.
+    pantry: (input.pantry ?? []).filter(
+      (item) =>
+        !chosen.some(
+          (d, i) => d && i !== offset && pantryFor(d, [item], addDays(input.weekStart, i)).length > 0,
+        ),
+    ),
   };
 }
 

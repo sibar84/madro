@@ -12,6 +12,7 @@ import {
   dislikes,
   estimateCost,
   offersFor,
+  pantryFor,
   planCost,
   planWeek,
   portionPrice,
@@ -306,6 +307,33 @@ describe('tommel op og ned', () => {
     const monday = p[0].dishId!;
     const rated = planWeek({ ...input, ratings: [{ dishId: monday, personId: 'Barn', rating: -1 }] });
     assert.equal(rated[0].dishId, monday);
+  });
+});
+
+describe('brug først', () => {
+  const plan = planWeek(base({}));
+  const weekStart = base({}).weekStart;
+  const spinach = catalog.find((d) => d.ingredients.some((i) => /spinat/i.test(i)) && !plan.some((p) => p.dishId === d.id));
+
+  test('en vare, der skal bruges i dag, trækker en ret med varen frem', () => {
+    assert.ok(spinach, 'kataloget har en ret med spinat');
+    const p = planWeek(base({ pantry: [{ name: 'Spinat', expires_on: weekStart, place: 'koeleskab' }] }));
+    const used = p.filter((d) => d.reasons.includes('brug_foerst'));
+    assert.equal(used.length, 1, 'varen bruges én gang');
+    const dish = catalog.find((d) => d.id === used[0].dishId)!;
+    assert.ok(dish.ingredients.some((i) => /spinat/i.test(i)));
+  });
+
+  test('frost og varer uden dato tæller ikke', () => {
+    const d = spinach!;
+    assert.equal(pantryFor(d, [{ name: 'Spinat', expires_on: null }], weekStart).length, 0);
+    assert.equal(pantryFor(d, [{ name: 'Spinat', expires_on: weekStart, place: 'fryser' }], weekStart).length, 0);
+  });
+
+  test('en vare, der er udløbet før dagen eller holder længe, tæller ikke', () => {
+    const d = spinach!;
+    assert.equal(pantryFor(d, [{ name: 'Spinat', expires_on: '2000-01-01' }], weekStart).length, 0);
+    assert.equal(pantryFor(d, [{ name: 'Spinat', expires_on: '2999-01-01' }], weekStart).length, 0);
   });
 });
 

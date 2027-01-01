@@ -8,7 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import type { CatalogDish, FamilyMember } from '@/lib/meal-plan';
-import { offersFor, type Offer, type PlannedDay } from '@/planner/engine';
+import { offersFor, pantryFor, type Offer, type PantryFood, type PlannedDay } from '@/planner/engine';
 import { allergyText } from '@/household/people';
 import { useTheme } from '@/hooks/use-theme';
 import { names, reasonText } from '@/planner/texts';
@@ -20,6 +20,8 @@ type MealDayProps = {
   persons: FamilyMember[];
   /** Ugens tilbud, så begrundelsen kan sige hvilken vare og butik. */
   offers?: Offer[];
+  /** Det, der er i huset, så begrundelsen kan sige hvad der skal bruges. */
+  pantry?: PantryFood[];
   onSwap?: () => void;
   swapping?: boolean;
   /** Dagen i dag: kortet får en tydelig kant. */
@@ -56,11 +58,18 @@ function allergyLine(dish: CatalogDish, eaters: FamilyMember[]) {
 }
 
 /** Hvem der spiser med, hvorfor retten er valgt, og om den passer til allergierne. */
-export function dayFacts(day: PlannedDay, dish: CatalogDish | undefined, persons: FamilyMember[], offers: Offer[] = []) {
+export function dayFacts(
+  day: PlannedDay,
+  dish: CatalogDish | undefined,
+  persons: FamilyMember[],
+  offers: Offer[] = [],
+  pantry: PantryFood[] = [],
+) {
   const eaters = persons.filter((p) => day.eaters.includes(p.id));
   const missing = persons.filter((p) => !day.eaters.includes(p.id));
   const deal = dish ? offersFor(dish, offers, day.date)[0] : undefined;
-  const reasons = day.reasons.map((r) => reasonText(r, eaters, deal)).filter(Boolean);
+  const used = dish ? pantryFor(dish, pantry, day.date) : [];
+  const reasons = day.reasons.map((r) => reasonText(r, eaters, deal, used)).filter(Boolean);
   const allergy = dish ? allergyLine(dish, eaters) : null;
   return { eaters, missing, reasons, allergy };
 }
@@ -72,6 +81,7 @@ export function MealDay({
   dish,
   persons,
   offers = [],
+  pantry = [],
   onSwap,
   swapping,
   highlight,
@@ -82,7 +92,7 @@ export function MealDay({
   // På smalle telefoner (320 pt) giver en mindre tallerken retten plads til at stå på få linjer.
   const { width } = useWindowDimensions();
   const plateSize = width < 380 ? 72 : 112;
-  const { eaters, missing, reasons, allergy } = dayFacts(day, dish, persons, offers);
+  const { eaters, missing, reasons, allergy } = dayFacts(day, dish, persons, offers, pantry);
   const title = dish?.name ?? (day.dishId ? 'Retten findes ikke længere' : 'Ingen aftensmad');
 
   return (
