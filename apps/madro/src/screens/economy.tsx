@@ -258,27 +258,44 @@ function BudgetCard({
               : `I har ${kroner(Math.floor(left / daysLeft))} om dagen resten af perioden.`}
           </ThemedText>
         </>
+      ) : spent === 0 ? (
+        <>
+          <ThemedText type="title">Hvor meget må maden koste?</ThemedText>
+          <ThemedText themeColor="textSecondary">
+            Sæt et madbudget fra lønningsdag til lønningsdag. Så fordeler Madro det på dagene, og planen tager hensyn til
+            det, når den vælger retter.
+          </ThemedText>
+        </>
       ) : (
         <ThemedText type="title">{kroner(spent)} brugt</ThemedText>
       )}
 
-      <View style={styles.weeks}>
-        {weeks.map((w) => (
-          <View key={w.weekStart} style={styles.week} accessibilityLabel={`Ugen fra ${shortDate(w.weekStart)}: ${kroner(w.amount)}`}>
-            <ThemedText type="foot" themeColor="textSecondary" style={styles.weekLabel}>
-              Uge fra {shortDate(w.weekStart)}
-            </ThemedText>
-            <View style={[styles.weekBar, { backgroundColor: theme.line }]}>
-              <View style={[styles.fill, { width: `${(Math.max(0, w.amount) / max) * 100}%`, backgroundColor: theme.textSecondary }]} />
+      {/* Uden budget og uden kvitteringer er ugerne bare nuller, så de venter, til der er noget at vise. */}
+      {(budget !== null || spent > 0) && (
+        <View style={styles.weeks}>
+          {weeks.map((w) => (
+            <View key={w.weekStart} style={styles.week} accessibilityLabel={`Ugen fra ${shortDate(w.weekStart)}: ${kroner(w.amount)}`}>
+              <ThemedText type="foot" themeColor="textSecondary" style={styles.weekLabel}>
+                Uge fra {shortDate(w.weekStart)}
+              </ThemedText>
+              <View style={[styles.weekBar, { backgroundColor: theme.line }]}>
+                <View style={[styles.fill, { width: `${(Math.max(0, w.amount) / max) * 100}%`, backgroundColor: theme.textSecondary }]} />
+              </View>
+              <ThemedText type="foot" style={styles.weekAmount}>
+                {kroner(w.amount)}
+              </ThemedText>
             </View>
-            <ThemedText type="foot" style={styles.weekAmount}>
-              {kroner(w.amount)}
-            </ThemedText>
-          </View>
-        ))}
-      </View>
+          ))}
+        </View>
+      )}
 
-      {onEdit && <Button title={budget === null ? 'Sæt et budget' : 'Ret budget'} variant="secondary" onPress={onEdit} />}
+      {onEdit && (
+        <Button
+          title={budget === null ? 'Sæt et budget' : 'Ret budget'}
+          variant={budget === null && spent === 0 ? 'ink' : 'secondary'}
+          onPress={onEdit}
+        />
+      )}
     </ThemedView>
   );
 }

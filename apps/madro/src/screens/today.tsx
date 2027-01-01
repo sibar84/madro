@@ -6,6 +6,10 @@ import { Plate } from '@/components/brand/snit';
 import { Ring } from '@/components/brand/ring';
 import { Button } from '@/components/button';
 import { dayFacts } from '@/components/meal-day';
+import { EmptyState } from '@/components/empty-state';
+import { Icon } from '@/components/icon';
+import { ListGroup, ListRow } from '@/components/list-row';
+import { Notice } from '@/components/notice';
 import { RateMeal } from '@/components/rate-meal';
 import { Screen } from '@/components/screen';
 import { TabHeader } from '@/components/tab-header';
@@ -121,22 +125,33 @@ export function Today() {
           </View>
         </View>
       ) : (
-        <ThemedView type="card" style={styles.card}>
-          <ThemedText type="title">Ugens plan mangler</ThemedText>
-          <ThemedText themeColor="textSecondary">
-            Vælg de dage, I har travlt, så får I et forslag til ugens aftensmad. I bytter det, I vil have noget andet.
-          </ThemedText>
-          {canEdit && <Button title="Lav et forslag til ugen" onPress={() => router.navigate('/plan')} />}
-        </ThemedView>
+        <EmptyState
+          dish="Pasta med kødsovs"
+          title="Hvad skal I have i aften?"
+          body={
+            canEdit
+              ? 'Vælg de dage, I har travlt, så får I et forslag til hele ugens aftensmad. I bytter det, I vil have noget andet.'
+              : 'Når en voksen har lagt ugens plan, står aftenens ret her.'
+          }
+          action={canEdit ? { title: 'Lav et forslag til ugen', variant: 'primary', onPress: () => router.navigate('/plan') } : undefined}
+        />
+      )}
+
+      {/* Første skridt efter planen: få den anden voksne med, så I ser den samme plan og liste. */}
+      {!meal.loading && canEdit && household?.role === 'owner' && meal.persons.filter((p) => p.user_id).length === 1 && (
+        <ListGroup>
+          <ListRow
+            title="Få den anden voksne med"
+            value="Så ser I den samme plan og indkøbsliste"
+            leading={<Icon name="plus" size={22} />}
+            onPress={() => router.push('/husstand')}
+          />
+        </ListGroup>
       )}
 
       {!meal.loading && <RateMeal dishes={meal.dishes} persons={meal.persons} />}
 
-      {meal.error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {meal.error}
-        </ThemedText>
-      )}
+      {meal.error && <Notice>{meal.error}</Notice>}
     </Screen>
   );
 }
