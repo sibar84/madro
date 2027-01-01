@@ -40,6 +40,7 @@ function HouseholdNavigator() {
         />
         <Stack.Screen name="feedback" options={{ headerShown: true, title: 'Fejl eller forslag', headerBackTitle: 'Tilbage' }} />
         <Stack.Screen name="faste-varer" options={{ headerShown: true, title: 'Faste varer', headerBackTitle: 'Tilbage' }} />
+        <Stack.Screen name="tilbud" options={{ headerShown: true, title: 'Tilbud', headerBackTitle: 'Tilbage' }} />
       </Stack.Protected>
       <Stack.Protected guard={!household}>
         <Stack.Screen name="onboarding" />

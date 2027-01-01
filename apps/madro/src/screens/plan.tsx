@@ -11,6 +11,7 @@ import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
+import { kroner } from '@/economy/budget';
 import { useMealPlan } from '@/hooks/use-meal-plan';
 import { today, type FamilyMember, type WeekPlan } from '@/lib/meal-plan';
 import { addDays, mondayOf } from '@/planner/engine';
@@ -31,7 +32,8 @@ export function Plan() {
   const { household } = useHousehold();
   const thisWeek = mondayOf(today());
   const [weekStart, setWeekStart] = useState(thisWeek);
-  const { persons, dishes, plan, loading, saving, error, makePlan, agree, restore } = useMealPlan(weekStart);
+  const { persons, dishes, plan, loading, saving, error, budget, offers, cost, makePlan, agree, restore } =
+    useMealPlan(weekStart);
   const date = today();
   // En ny plan for en uge, der allerede har en, skal bekræftes, og kan fortrydes bagefter.
   const [confirming, setConfirming] = useState(false);
@@ -56,7 +58,8 @@ export function Plan() {
   const setBusyDays = (days: number[]) => setDraft({ week: weekStart, days });
   const canEdit = household?.role === 'owner' || household?.role === 'adult';
 
-  const busyChanged = !!plan && [...busyDays].sort((a, b) => a - b).join() !== [...plan.busyDays].sort((a, b) => a - b).join();
+  const busyChanged =
+    !!plan && [...busyDays].sort((a, b) => a - b).join() !== [...plan.busyDays].sort((a, b) => a - b).join();
 
   const settings = canEdit && (
     <ThemedView type="card" style={styles.card}>
@@ -68,6 +71,18 @@ export function Plan() {
           <ThemedText>{names(persons)}</ThemedText>
         </View>
         <Button title="Ret" variant="secondary" onPress={() => router.push('/husstand')} />
+      </View>
+
+      <View style={styles.row}>
+        <View style={styles.grow}>
+          <ThemedText type="sub" themeColor="textSecondary">
+            Tilbud i ugen
+          </ThemedText>
+          <ThemedText>
+            {offers.length === 0 ? 'Ingen endnu' : offers.length === 1 ? '1 tilbud' : `${offers.length} tilbud`}
+          </ThemedText>
+        </View>
+        <Button title="Tilbud" variant="secondary" onPress={() => router.push('/tilbud')} />
       </View>
 
       <ThemedText type="sub" themeColor="textSecondary">
@@ -106,7 +121,12 @@ export function Plan() {
             retter{plan.agreedAt ? ', og ugen skal aftales igen' : ''}. Dage, der er gået, bliver som de er.
           </ThemedText>
           <View style={styles.row}>
-            <Button title="Behold planen" variant="secondary" onPress={() => setConfirming(false)} style={styles.grow} />
+            <Button
+              title="Behold planen"
+              variant="secondary"
+              onPress={() => setConfirming(false)}
+              style={styles.grow}
+            />
             <Button title="Lav nyt forslag" variant="secondary" onPress={remake} style={styles.grow} />
           </View>
         </View>
@@ -134,11 +154,7 @@ export function Plan() {
 
       <ChipRow>
         <Chip label="Denne uge" selected={weekStart === thisWeek} onPress={() => changeWeek(thisWeek)} />
-        <Chip
-          label="Næste uge"
-          selected={weekStart !== thisWeek}
-          onPress={() => changeWeek(addDays(thisWeek, 7))}
-        />
+        <Chip label="Næste uge" selected={weekStart !== thisWeek} onPress={() => changeWeek(addDays(thisWeek, 7))} />
       </ChipRow>
 
       {loading ? (
@@ -150,14 +166,18 @@ export function Plan() {
             <ThemedText themeColor="textSecondary">Der er ikke lavet et forslag til ugen endnu.</ThemedText>
           )}
 
-          {plan && (
-            <Agreement plan={plan} persons={persons} canEdit={canEdit} saving={saving} onAgree={agree} />
+          {plan && <Agreement plan={plan} persons={persons} canEdit={canEdit} saving={saving} onAgree={agree} />}
+
+          {plan && cost !== null && (
+            <PlanPrice cost={cost} budget={budget} onSetBudget={canEdit ? () => router.push('/budget') : undefined} />
           )}
 
           {plan?.days.map((day) => (
             <MealDay
               key={day.date}
-              label={day.date === date ? `I dag · ${dateLabel(day.date, day.weekday)}` : dateLabel(day.date, day.weekday)}
+              label={
+                day.date === date ? `I dag · ${dateLabel(day.date, day.weekday)}` : dateLabel(day.date, day.weekday)
+              }
               highlight={day.date === date}
               past={day.date < date}
               day={day}
@@ -165,10 +185,15 @@ export function Plan() {
               persons={persons}
               onSwap={
                 canEdit
-                  ? () => router.push({ pathname: '/byt-ret', params: { uge: weekStart, dag: day.date } })
+                  ? () =>
+                      router.push({
+                        pathname: '/byt-ret',
+                        params: { uge: weekStart, dag: day.date },
+                      })
                   : undefined
               }
               art="slice"
+              offers={offers}
             />
           ))}
 
@@ -224,7 +249,34 @@ function Agreement({
   );
 }
 
+/** Ugens anslåede pris for aftensmaden, set mod budgettet. */
+function PlanPrice({ cost, budget, onSetBudget }: { cost: number; budget: number | null; onSetBudget?: () => void }) {
+  const over = budget !== null && cost > budget;
+  return (
+    <View style={styles.price} accessibilityLiveRegion="polite">
+      <ThemedText themeColor={over ? 'bad' : 'text'}>
+        {budget === null
+          ? `Ugens aftensmad koster ca. ${kroner(cost)}`
+          : over
+            ? `Ugens aftensmad koster ca. ${kroner(cost)}. Det er ${kroner(cost - budget)} over budgettet på ${kroner(budget)}.`
+            : `Ugens aftensmad koster ca. ${kroner(cost)} af ${kroner(budget)}`}
+      </ThemedText>
+      <ThemedText type="foot" themeColor="textSecondary">
+        {budget === null
+          ? 'Et skøn ud fra retternes kød og fisk. Med et madbudget holder planen sig til det.'
+          : over
+            ? 'Lav planen igen, så leder Madro efter billigere retter, der passer til jeres hensyn.'
+            : 'Et skøn ud fra retternes kød og fisk og halvdelen af det, der er tilbage af madbudgettet.'}
+      </ThemedText>
+      {budget === null && onSetBudget && <Button title="Sæt madbudget" variant="secondary" onPress={onSetBudget} />}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  price: {
+    gap: Spacing.one,
+  },
   card: {
     borderRadius: Radius.card,
     padding: Spacing.four,

@@ -37,6 +37,7 @@ export function Today() {
           dish={tonight.dishId ? meal.dishes.get(tonight.dishId) : undefined}
           persons={meal.persons}
           art="band"
+          offers={meal.offers}
         />
       ) : (
         <ThemedView type="card" style={styles.card}>

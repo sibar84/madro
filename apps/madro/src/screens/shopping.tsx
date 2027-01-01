@@ -137,7 +137,10 @@ export function Shopping() {
       )}
 
       {canEditStaples && (
-        <Button title="Faste varer" variant="secondary" onPress={() => router.push('/faste-varer')} />
+        <View style={styles.links}>
+          <Button title="Faste varer" variant="secondary" onPress={() => router.push('/faste-varer')} style={styles.link} />
+          <Button title="Tilbud" variant="secondary" onPress={() => router.push('/tilbud')} style={styles.link} />
+        </View>
       )}
       <ThemedText type="foot" themeColor="textSecondary">
         Listen opdateres live for alle i husstanden. Varerne står i den rækkefølge, de fleste butikker har
@@ -148,6 +151,14 @@ export function Shopping() {
 }
 
 const styles = StyleSheet.create({
+  links: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  link: {
+    flexGrow: 1,
+  },
   addRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',

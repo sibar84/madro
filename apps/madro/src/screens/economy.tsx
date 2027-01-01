@@ -22,6 +22,7 @@ import {
   RECEIPT_CATEGORIES,
   receiptError,
   scanReceipt,
+  spendLines,
   type Receipt,
   type ReceiptLine,
 } from '@/lib/economy';
@@ -64,11 +65,7 @@ export function Economy() {
   useFocusEffect(load);
 
   const period = periodFor(today(), household?.payday ?? 1);
-  const lines = receipts.flatMap((r) =>
-    r.status === 'done'
-      ? r.receipt_lines.map((l) => ({ ...l, purchased_on: r.purchased_on ?? r.created_at.slice(0, 10) }))
-      : [],
-  );
+  const lines = spendLines(receipts);
   const spent = spending(lines, period);
   const inbox = receipts.flatMap((r) =>
     r.receipt_lines.filter((l) => !l.certain && !l.confirmed_at).map((l) => ({ line: l, receipt: r })),

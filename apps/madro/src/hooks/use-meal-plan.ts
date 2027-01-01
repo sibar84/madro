@@ -1,8 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
+import { weeklyDinnerBudget } from '@/economy/budget';
+import { fetchReceipts, spendLines } from '@/lib/economy';
 import { errorText } from '@/lib/errors';
 import { fetchRatings } from '@/lib/household';
+import { fetchOffers } from '@/lib/offers';
 import {
   agreeWeekPlan,
   fetchDishes,
@@ -10,16 +13,19 @@ import {
   fetchRecentDishIds,
   fetchWeekPlan,
   saveWeekPlan,
+  today,
   type CatalogDish,
   type FamilyMember,
   type WeekPlan,
-  today,
 } from '@/lib/meal-plan';
 import {
+  addDays,
   chooseDish,
+  planCost,
   planWeek,
   swapDay,
   swapOptions,
+  type Offer,
   type PlanInput,
   type Rating,
   type SwapOption,
@@ -34,6 +40,12 @@ type MealPlanState = {
   loading: boolean;
   saving: boolean;
   error: string | null;
+  /** Kroner til ugens aftensmad ud fra madbudgettet. Null uden budget. */
+  budget: number | null;
+  /** Tilbud, der gælder en dag i ugen. */
+  offers: Offer[];
+  /** Anslået pris for ugens aftensmad. Null uden plan. */
+  cost: number | null;
   /** Laver og gemmer en ny plan for ugen. Den er et forslag, til familien siger ja. */
   makePlan: (busyDays: number[]) => Promise<void>;
   /** Bytter retten på én dag til motorens næste forslag og gemmer planen. */
@@ -58,6 +70,8 @@ export function useMealPlan(weekStart: string): MealPlanState {
   const [plan, setPlan] = useState<WeekPlan | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
   const [ratings, setRatings] = useState<Rating[]>([]);
+  const [budget, setBudget] = useState<number | null>(null);
+  const [offers, setOffers] = useState<Offer[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -75,14 +89,30 @@ export function useMealPlan(weekStart: string): MealPlanState {
         fetchRecentDishIds(householdId, weekStart),
         // Uden tomler laves planen stadig, så en fejl her stopper ikke resten.
         fetchRatings(householdId).catch(() => []),
+        // Uden budget er kvitteringerne ligegyldige for planen. Fejler de, laves planen uden budget.
+        household?.food_budget == null ? Promise.resolve([]) : fetchReceipts(householdId).catch(() => null),
+        // Uden tilbud laves planen bare uden.
+        fetchOffers(weekStart, addDays(weekStart, 6)).catch(() => []),
       ])
-        .then(([p, d, w, r, t]) => {
+        .then(([p, d, w, r, t, receipts, o]) => {
           if (!current) return;
           setPersons(p);
           setDishes(new Map(d.map((dish) => [dish.id, dish])));
           setPlan(w);
           setRecent(r);
           setRatings(t);
+          setOffers(o);
+          setBudget(
+            receipts === null
+              ? null
+              : weeklyDinnerBudget({
+                  budget: household?.food_budget ?? null,
+                  payday: household?.payday ?? 1,
+                  lines: spendLines(receipts),
+                  today: today(),
+                  weekStart,
+                }),
+          );
           setError(null);
         })
         .catch((e) => current && setError(errorText(e)))
@@ -90,7 +120,7 @@ export function useMealPlan(weekStart: string): MealPlanState {
       return () => {
         current = false;
       };
-    }, [householdId, weekStart]),
+    }, [householdId, weekStart, household?.food_budget, household?.payday]),
   );
 
   const input = useCallback(
@@ -101,9 +131,11 @@ export function useMealPlan(weekStart: string): MealPlanState {
       busyDays,
       recentDishIds: recent,
       ratings,
+      weeklyBudget: budget,
+      offers,
       seed,
     }),
-    [weekStart, dishes, persons, recent, ratings],
+    [weekStart, dishes, persons, recent, ratings, budget, offers],
   );
 
   const save = useCallback(
@@ -136,7 +168,10 @@ export function useMealPlan(weekStart: string): MealPlanState {
       // Retterne fra de dage, der bliver, må ikke komme igen senere på ugen.
       const kept = plan ? plan.days.filter((d) => d.date < date && d.dishId).map((d) => d.dishId!) : [];
       const base = input(busyDays, seed);
-      const fresh = planWeek({ ...base, recentDishIds: [...(base.recentDishIds ?? []), ...kept] });
+      const fresh = planWeek({
+        ...base,
+        recentDishIds: [...(base.recentDishIds ?? []), ...kept],
+      });
       const days = plan ? fresh.map((d, i) => (d.date < date ? plan.days[i] : d)) : fresh;
       await save({ weekStart, busyDays, days, agreedAt: null, agreedBy: null }, true);
     },
@@ -148,7 +183,13 @@ export function useMealPlan(weekStart: string): MealPlanState {
       if (!plan) return;
       swaps.current += 1;
       const seed = `${householdId}|${weekStart}|${Date.now()}`;
-      await save({ ...plan, days: swapDay(input(plan.busyDays, seed), plan.days, date, swaps.current) }, false);
+      await save(
+        {
+          ...plan,
+          days: swapDay(input(plan.busyDays, seed), plan.days, date, swaps.current),
+        },
+        false,
+      );
     },
     [householdId, weekStart, plan, input, save],
   );
@@ -172,7 +213,11 @@ export function useMealPlan(weekStart: string): MealPlanState {
   const agree = useCallback(async () => {
     if (!householdId || !plan) return;
     const previous = plan;
-    setPlan({ ...plan, agreedAt: new Date().toISOString(), agreedBy: userId ?? null });
+    setPlan({
+      ...plan,
+      agreedAt: new Date().toISOString(),
+      agreedBy: userId ?? null,
+    });
     setSaving(true);
     setError(null);
     try {
@@ -202,5 +247,23 @@ export function useMealPlan(weekStart: string): MealPlanState {
     [householdId, weekStart, save],
   );
 
-  return { persons, dishes, plan, loading, saving, error, makePlan, swap, options, choose, agree, restore };
+  const cost = plan && dishes.size > 0 ? planCost(input(plan.busyDays, ''), plan.days).total : null;
+
+  return {
+    persons,
+    dishes,
+    plan,
+    loading,
+    saving,
+    error,
+    budget,
+    offers,
+    cost,
+    makePlan,
+    swap,
+    options,
+    choose,
+    agree,
+    restore,
+  };
 }
