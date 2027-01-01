@@ -1,6 +1,7 @@
 import * as WebBrowser from 'expo-web-browser';
 import { StyleSheet, View } from 'react-native';
 
+import { DaySlice, PlateBand } from '@/components/brand/snit';
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -22,6 +23,8 @@ type MealDayProps = {
   highlight?: boolean;
   /** En dag, der er gået: dæmpet og uden knapper. */
   past?: boolean;
+  /** band = tallerken i toppen af kortet (aftenens ret), slice = dagens snit ved datoen (ugen). */
+  art?: 'band' | 'slice';
 };
 
 /**
@@ -41,7 +44,7 @@ function allergyLine(dish: CatalogDish, eaters: FamilyMember[]) {
 }
 
 /** Én dags aftensmad med begrundelser, hvem der spiser med, og knapper til at bytte og se opskriften. */
-export function MealDay({ label, day, dish, persons, onSwap, swapping, highlight, past }: MealDayProps) {
+export function MealDay({ label, day, dish, persons, onSwap, swapping, highlight, past, art }: MealDayProps) {
   const theme = useTheme();
   const eaters = persons.filter((p) => day.eaters.includes(p.id));
   const missing = persons.filter((p) => !day.eaters.includes(p.id));
@@ -52,9 +55,17 @@ export function MealDay({ label, day, dish, persons, onSwap, swapping, highlight
     <ThemedView
       type="card"
       style={[styles.card, highlight && { borderColor: theme.text, borderWidth: 2 }, past && styles.past]}>
-      <ThemedText type="cap" themeColor={highlight ? 'text' : 'textSecondary'}>
-        {label}
-      </ThemedText>
+      {art === 'band' && dish && (
+        <View style={styles.band}>
+          <PlateBand dish={dish.name} />
+        </View>
+      )}
+      <View style={styles.labelRow}>
+        {art === 'slice' && dish && <DaySlice dish={dish.name} size={32} today={highlight} />}
+        <ThemedText type="cap" themeColor={highlight ? 'text' : 'textSecondary'}>
+          {label}
+        </ThemedText>
+      </View>
       <ThemedText type="title">{dish?.name ?? (day.dishId ? 'Retten findes ikke længere' : 'Ingen aftensmad')}</ThemedText>
 
       {reasons.length > 0 && (
@@ -99,6 +110,17 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: Radius.card,
     padding: Spacing.four,
+    gap: Spacing.two,
+    overflow: 'hidden',
+  },
+  band: {
+    marginTop: -Spacing.four,
+    marginHorizontal: -Spacing.four,
+    marginBottom: Spacing.two,
+  },
+  labelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.two,
   },
   past: {

@@ -1,10 +1,11 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
+import { Ring } from '@/components/brand/ring';
 import { Screen } from '@/components/screen';
 import { TabHeader } from '@/components/tab-header';
 import { TextField } from '@/components/text-field';
@@ -134,7 +135,7 @@ export function Economy() {
 
   return (
     <Screen tabs>
-      <TabHeader title="Økonomi" />
+      <TabHeader title="Økonomi" universe="okonomi" />
 
       <BudgetCard
         budget={household?.food_budget ?? null}
@@ -151,7 +152,13 @@ export function Economy() {
         </ThemedText>
         <View style={styles.actions}>
           {Platform.OS !== 'web' && (
-            <Button title="Scan kvittering" onPress={() => onScan('camera')} loading={scanning} style={styles.action} />
+            <Button
+              title="Scan kvittering"
+              variant="primary"
+              onPress={() => onScan('camera')}
+              loading={scanning}
+              style={styles.action}
+            />
           )}
           <Button
             title={Platform.OS === 'web' ? 'Vælg billede af kvittering' : 'Vælg billede'}
@@ -188,7 +195,7 @@ export function Economy() {
       )}
 
       {loading ? (
-        <ActivityIndicator accessibilityLabel="Henter kvitteringerne" />
+        <Ring label="Henter kvitteringerne" />
       ) : (
         receipts.length > 0 && (
           <View style={styles.section}>

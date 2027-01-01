@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Logo } from '@/components/brand/logo';
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
@@ -45,7 +46,10 @@ export function Onboarding({ initialToken }: { initialToken?: string }) {
   return (
     <Screen>
       <View style={styles.header}>
-        <ThemedText type="large">Velkommen</ThemedText>
+        <Logo variant="symbol" height={56} style={styles.logo} />
+        <ThemedText type="large" accessibilityRole="header">
+          Velkommen
+        </ThemedText>
         <ThemedText themeColor="textSecondary">
           {mode === 'create'
             ? 'Opret jeres husstand. Bagefter kan du invitere den anden voksne og tilføje børnene.'
@@ -79,6 +83,7 @@ export function Onboarding({ initialToken }: { initialToken?: string }) {
         )}
         <Button
           title={mode === 'create' ? 'Opret husstand' : 'Gå med i husstanden'}
+          variant="ink"
           onPress={submit}
           loading={busy}
           disabled={!ready}
@@ -106,6 +111,9 @@ const styles = StyleSheet.create({
   header: {
     gap: Spacing.two,
     marginTop: Spacing.five,
+  },
+  logo: {
+    marginBottom: Spacing.two,
   },
   form: {
     gap: Spacing.three,

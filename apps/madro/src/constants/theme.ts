@@ -61,6 +61,7 @@ export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 export const Veg = {
   light: {
     gulerod: '#C8742F',
+    gulerodLys: '#E39A5E',
     tomat: '#B9432C',
     kartoffel: '#E6C98E',
     laks: '#E09A82',
@@ -71,9 +72,11 @@ export const Veg = {
     brun: '#9A5426',
     plate: '#FBF8F2',
     plateRim: '#E2D6C5',
+    table: '#E4D6C2', // bordet under tallerkenen
   },
   dark: {
     gulerod: '#D9874A',
+    gulerodLys: '#EBA874',
     tomat: '#D0583F',
     kartoffel: '#D8BA80',
     laks: '#E8A892',
@@ -84,6 +87,7 @@ export const Veg = {
     brun: '#B0683A',
     plate: '#3A2C24',
     plateRim: '#4A392E',
+    table: '#2A1F19',
   },
 } as const;
 

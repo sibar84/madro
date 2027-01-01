@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { MealDay } from '@/components/meal-day';
+import { Ring } from '@/components/brand/ring';
 import { Screen } from '@/components/screen';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
@@ -129,7 +130,7 @@ export function Plan() {
 
   return (
     <Screen tabs>
-      <TabHeader title="Plan" />
+      <TabHeader title="Plan" universe="plan" />
 
       <ChipRow>
         <Chip label="Denne uge" selected={weekStart === thisWeek} onPress={() => changeWeek(thisWeek)} />
@@ -141,7 +142,7 @@ export function Plan() {
       </ChipRow>
 
       {loading ? (
-        <ActivityIndicator accessibilityLabel="Henter planen" />
+        <Ring label="Henter planen" />
       ) : (
         <>
           {!plan && settings}
@@ -167,6 +168,7 @@ export function Plan() {
                   ? () => router.push({ pathname: '/byt-ret', params: { uge: weekStart, dag: day.date } })
                   : undefined
               }
+              art="slice"
             />
           ))}
 

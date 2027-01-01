@@ -1,9 +1,11 @@
 import * as WebBrowser from 'expo-web-browser';
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { PlateBand } from '@/components/brand/snit';
 import { Button } from '@/components/button';
 import { ListGroup, ListRow } from '@/components/list-row';
+import { Ring } from '@/components/brand/ring';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TabHeader } from '@/components/tab-header';
@@ -32,12 +34,15 @@ export function Kitchen() {
 
   return (
     <Screen tabs>
-      <TabHeader title="Køkken" />
+      <TabHeader title="Køkken" universe="kokken" />
 
       {loading ? (
-        <ActivityIndicator accessibilityLabel="Henter dagens ret" />
+        <Ring label="Henter dagens ret" />
       ) : dish && tonight ? (
-        <ThemedView type="card" style={styles.card}>
+        <ThemedView type="card" style={[styles.card, styles.clip]}>
+          <View style={styles.band}>
+            <PlateBand dish={dish.name} />
+          </View>
           <ThemedText type="cap" themeColor="textSecondary">
             Dagens ret
           </ThemedText>
@@ -104,6 +109,14 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
     padding: Spacing.four,
     gap: Spacing.two,
+  },
+  clip: {
+    overflow: 'hidden',
+  },
+  band: {
+    marginTop: -Spacing.four,
+    marginHorizontal: -Spacing.four,
+    marginBottom: Spacing.two,
   },
   timeline: {
     gap: Spacing.two,

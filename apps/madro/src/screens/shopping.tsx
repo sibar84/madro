@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
+import { Ring } from '@/components/brand/ring';
 import { Screen } from '@/components/screen';
 import { ShoppingRow } from '@/components/shopping-row';
 import { TextField } from '@/components/text-field';
@@ -58,7 +59,7 @@ export function Shopping() {
 
   return (
     <Screen tabs>
-      <TabHeader title="Indkøb" />
+      <TabHeader title="Indkøb" universe="indkob" />
 
       <ChipRow>
         <Chip label="Denne uge" selected={weekStart === thisWeek} onPress={() => setWeekStart(thisWeek)} />
@@ -92,7 +93,7 @@ export function Shopping() {
       </View>
 
       {loading && visible.length === 0 ? (
-        <ActivityIndicator accessibilityLabel="Henter indkøbslisten" />
+        <Ring label="Henter indkøbslisten" />
       ) : visible.length === 0 ? (
         <ThemedView type="card" style={styles.card}>
           <ThemedText type="title">Listen er tom</ThemedText>

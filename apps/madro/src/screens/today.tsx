@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { Button } from '@/components/button';
 import { MealDay } from '@/components/meal-day';
 import { RateMeal } from '@/components/rate-meal';
+import { Ring } from '@/components/brand/ring';
 import { Screen } from '@/components/screen';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
@@ -28,13 +29,14 @@ export function Today() {
       <TabHeader title="I dag" />
 
       {meal.loading ? (
-        <ActivityIndicator accessibilityLabel="Henter aftenens ret" />
+        <Ring label="Henter aftenens ret" />
       ) : tonight ? (
         <MealDay
           label={meal.plan?.agreedAt ? 'I aften' : 'I aften · forslag'}
           day={tonight}
           dish={tonight.dishId ? meal.dishes.get(tonight.dishId) : undefined}
           persons={meal.persons}
+          art="band"
         />
       ) : (
         <ThemedView type="card" style={styles.card}>
