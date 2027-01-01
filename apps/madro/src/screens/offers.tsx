@@ -1,7 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Ring } from '@/components/brand/ring';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { Notice } from '@/components/notice';
@@ -156,7 +157,7 @@ export function Offers() {
       )}
 
       {loading ? (
-        <ActivityIndicator accessibilityLabel="Henter tilbud" />
+        <Ring label="Henter tilbud" />
       ) : offers.length === 0 ? (
         <ThemedText themeColor="textSecondary">Der er ingen tilbud endnu.</ThemedText>
       ) : (

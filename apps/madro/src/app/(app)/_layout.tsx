@@ -60,9 +60,16 @@ function HouseholdNavigator() {
         <Stack.Screen name="budget" options={{ ...page, title: 'Madbudget' }} />
         <Stack.Screen
           name="byt-ret"
-          options={{ headerShown: true, presentation: 'modal', title: 'Byt ret', headerBackTitle: 'Tilbage' }}
+          options={{
+            headerShown: true,
+            presentation: 'modal',
+            title: 'Byt ret',
+            headerBackTitle: 'Tilbage',
+            // Åbnet direkte på web er der ingen vej tilbage uden vores egen knap.
+            ...(Platform.OS === 'web' ? { headerLeft: () => <BackButton fallback="/plan" /> } : {}),
+          }}
         />
-        <Stack.Screen name="lav-mad" options={{ headerShown: true, title: 'Lav mad', headerBackTitle: 'Tilbage' }} />
+        <Stack.Screen name="lav-mad" options={{ ...page, title: 'Lav mad' }} />
         <Stack.Screen name="feedback" options={{ ...page, title: 'Fejl eller forslag' }} />
         <Stack.Screen name="lager" options={{ ...page, title: 'Lager' }} />
         <Stack.Screen name="faste-varer" options={{ ...page, title: 'Faste varer' }} />

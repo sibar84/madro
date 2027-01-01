@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Ring } from '@/components/brand/ring';
 import { Button } from '@/components/button';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
@@ -33,7 +34,7 @@ export function SwapDish({ weekStart, date }: { weekStart: string; date: string 
   if (loading) {
     return (
       <Screen>
-        <ActivityIndicator accessibilityLabel="Henter forslag" />
+        <Ring label="Henter forslag" />
       </Screen>
     );
   }
@@ -181,7 +182,7 @@ function DishRow({
           </ThemedText>
         ) : null}
       </View>
-      {loading ? <ActivityIndicator /> : <ThemedText themeColor="textSecondary">Vælg</ThemedText>}
+      {loading ? <Ring label="Bytter retten" size={20} /> : <ThemedText themeColor="textSecondary">Vælg</ThemedText>}
     </Pressable>
   );
 }

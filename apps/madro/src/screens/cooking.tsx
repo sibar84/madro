@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Ring } from '@/components/brand/ring';
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -51,7 +52,12 @@ export function Cooking() {
   }, [running]);
 
   const waiting = planLoading || (!!household && !!dishId && !loaded);
-  if (waiting) return <ActivityIndicator style={styles.spinner} accessibilityLabel="Henter opskriften" />;
+  if (waiting)
+    return (
+      <ThemedView style={[styles.spinner, styles.centered]}>
+        <Ring label="Henter opskriften" />
+      </ThemedView>
+    );
 
   if (!recipe) {
     return (
@@ -135,6 +141,10 @@ export function Cooking() {
 const styles = StyleSheet.create({
   spinner: {
     flex: 1,
+  },
+  centered: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   step: {
     borderRadius: Radius.card,
