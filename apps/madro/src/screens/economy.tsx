@@ -1,13 +1,15 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { ProgressRing } from '@/components/brand/progress-ring';
+import { Columns } from '@/components/columns';
 import { Ring } from '@/components/brand/ring';
 import { ReceiptStrip } from '@/components/receipt-strip';
+import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { TabHeader } from '@/components/tab-header';
 import { TextField } from '@/components/text-field';
@@ -133,81 +135,84 @@ export function Economy() {
   }
 
   return (
-    <Screen tabs>
+    <Screen tabs wide>
       <TabHeader title="Økonomi" universe="okonomi" />
 
-      <BudgetCard
-        budget={household?.food_budget ?? null}
-        spent={spent.total}
-        weeks={spent.weeks}
-        period={period}
-        date={today()}
-        onEdit={canEdit ? () => router.push('/budget') : undefined}
-      />
-
-      <View style={styles.section}>
-        <ThemedText type="head">Kvitteringer</ThemedText>
-        <ThemedText themeColor="textSecondary">
-          Tag et billede af kvitteringen, så kommer varerne med i madbudgettet.
-        </ThemedText>
-        <View style={styles.actions}>
-          {Platform.OS !== 'web' && (
-            <Button
-              title="Scan kvittering"
-              variant="primary"
-              onPress={() => onScan('camera')}
-              loading={scanning}
-              style={styles.action}
-            />
-          )}
-          <Button
-            title={Platform.OS === 'web' ? 'Vælg billede af kvittering' : 'Vælg billede'}
-            variant={Platform.OS === 'web' ? 'primary' : 'secondary'}
-            onPress={() => onScan('library')}
-            loading={scanning && Platform.OS === 'web'}
-            disabled={scanning}
-            style={styles.action}
+      <Columns
+        start={
+          <BudgetCard
+            budget={household?.food_budget ?? null}
+            spent={spent.total}
+            weeks={spent.weeks}
+            period={period}
+            date={today()}
+            onEdit={canEdit ? () => router.push('/budget') : undefined}
           />
-        </View>
-        {scanning && (
-          <ThemedText type="sub" themeColor="textSecondary" accessibilityLiveRegion="polite">
-            Læser kvitteringen …
-          </ThemedText>
-        )}
-      </View>
+        }
+        end={
+          <>
+            <View style={styles.section}>
+              <ThemedText type="head">Kvitteringer</ThemedText>
+              <ThemedText themeColor="textSecondary">
+                Tag et billede af kvitteringen, så kommer varerne med i madbudgettet.
+              </ThemedText>
+              <View style={styles.actions}>
+                {Platform.OS !== 'web' && (
+                  <Button
+                    title="Scan kvittering"
+                    variant="primary"
+                    onPress={() => onScan('camera')}
+                    loading={scanning}
+                    style={styles.action}
+                  />
+                )}
+                <Button
+                  title={Platform.OS === 'web' ? 'Vælg billede af kvittering' : 'Vælg billede'}
+                  variant={Platform.OS === 'web' ? 'primary' : 'secondary'}
+                  onPress={() => onScan('library')}
+                  loading={scanning && Platform.OS === 'web'}
+                  disabled={scanning}
+                  style={styles.action}
+                />
+              </View>
+              {scanning && (
+                <ThemedText type="sub" themeColor="textSecondary" accessibilityLiveRegion="polite">
+                  Læser kvitteringen …
+                </ThemedText>
+              )}
+            </View>
 
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+            {error && <Notice>{error}</Notice>}
 
-      {inbox.length > 0 && (
-        <View style={styles.section}>
-          <ThemedText type="head">Tjek {inbox.length === 1 ? 'en linje' : `${inbox.length} linjer`}</ThemedText>
-          <ThemedText themeColor="textSecondary">
-            Hvad er det her? Vælg en kategori, så tæller det rigtigt i budgettet.
-          </ThemedText>
-          {inbox.map(({ line, receipt }) => (
-            <InboxLine key={line.id} line={line} receipt={receipt} onConfirm={(c) => onConfirm(line, c)} />
-          ))}
-        </View>
-      )}
+            {inbox.length > 0 && (
+              <View style={styles.section}>
+                <ThemedText type="head">Tjek {inbox.length === 1 ? 'en linje' : `${inbox.length} linjer`}</ThemedText>
+                <ThemedText themeColor="textSecondary">
+                  Hvad er det her? Vælg en kategori, så tæller det rigtigt i budgettet.
+                </ThemedText>
+                {inbox.map(({ line, receipt }) => (
+                  <InboxLine key={line.id} line={line} receipt={receipt} onConfirm={(c) => onConfirm(line, c)} />
+                ))}
+              </View>
+            )}
 
-      {loading ? (
-        <Ring label="Henter kvitteringerne" />
-      ) : (
-        receipts.length > 0 && (
-          <View style={styles.section}>
-            <ThemedText type="cap" themeColor="textSecondary">
-              Seneste kvitteringer
-            </ThemedText>
-            {receipts.slice(0, 20).map((receipt) => (
-              <ReceiptRow key={receipt.id} receipt={receipt} now={loadedAt} onRetry={() => onRetry(receipt)} onDelete={() => onDelete(receipt)} />
-            ))}
-          </View>
-        )
-      )}
+            {loading ? (
+              <Ring label="Henter kvitteringerne" />
+            ) : (
+              receipts.length > 0 && (
+                <View style={styles.section}>
+                  <ThemedText type="cap" themeColor="textSecondary">
+                    Seneste kvitteringer
+                  </ThemedText>
+                  {receipts.slice(0, 20).map((receipt) => (
+                    <ReceiptRow key={receipt.id} receipt={receipt} now={loadedAt} onRetry={() => onRetry(receipt)} onDelete={() => onDelete(receipt)} />
+                  ))}
+                </View>
+              )
+            )}
+          </>
+        }
+      />
     </Screen>
   );
 }
@@ -228,6 +233,8 @@ function BudgetCard({
   onEdit?: () => void;
 }) {
   const theme = useTheme();
+  // På 320 pt er der ikke plads til ringen og "5.400 kr." i stor skrift side om side.
+  const narrow = useWindowDimensions().width < 380;
   const left = budget === null ? null : budget - spent;
   const max = Math.max(1, ...weeks.map((w) => w.amount));
   const daysLeft = Math.max(1, Math.round((Date.parse(`${period.end}T12:00:00Z`) - Date.parse(`${date}T12:00:00Z`)) / 86_400_000) + 1);
@@ -242,12 +249,12 @@ function BudgetCard({
           <View style={styles.budgetRow}>
             <ProgressRing
               value={spent / budget}
-              size={112}
-              stroke={12}
+              size={narrow ? 76 : 112}
+              stroke={narrow ? 9 : 12}
               label={`${Math.round((spent / budget) * 100)} procent af madbudgettet er brugt`}
             />
             <View style={styles.grow}>
-              <ThemedText type="large" themeColor={left < 0 ? 'bad' : 'text'}>
+              <ThemedText type={narrow ? 'title' : 'large'} themeColor={left < 0 ? 'bad' : 'text'}>
                 {kroner(Math.abs(left))}
               </ThemedText>
               <ThemedText themeColor="textSecondary">
@@ -261,27 +268,44 @@ function BudgetCard({
               : `I har ${kroner(Math.floor(left / daysLeft))} om dagen resten af perioden.`}
           </ThemedText>
         </>
+      ) : spent === 0 ? (
+        <>
+          <ThemedText type="title">Hvor meget må maden koste?</ThemedText>
+          <ThemedText themeColor="textSecondary">
+            Sæt et madbudget fra lønningsdag til lønningsdag. Så fordeler Madro det på dagene, og planen tager hensyn til
+            det, når den vælger retter.
+          </ThemedText>
+        </>
       ) : (
         <ThemedText type="title">{kroner(spent)} brugt</ThemedText>
       )}
 
-      <View style={styles.weeks}>
-        {weeks.map((w) => (
-          <View key={w.weekStart} style={styles.week} accessibilityLabel={`Ugen fra ${shortDate(w.weekStart)}: ${kroner(w.amount)}`}>
-            <ThemedText type="foot" themeColor="textSecondary" style={styles.weekLabel}>
-              Uge fra {shortDate(w.weekStart)}
-            </ThemedText>
-            <View style={[styles.weekBar, { backgroundColor: theme.line }]}>
-              <View style={[styles.fill, { width: `${(Math.max(0, w.amount) / max) * 100}%`, backgroundColor: theme.textSecondary }]} />
+      {/* Uden budget og uden kvitteringer er ugerne bare nuller, så de venter, til der er noget at vise. */}
+      {(budget !== null || spent > 0) && (
+        <View style={styles.weeks}>
+          {weeks.map((w) => (
+            <View key={w.weekStart} style={styles.week} accessibilityLabel={`Ugen fra ${shortDate(w.weekStart)}: ${kroner(w.amount)}`}>
+              <ThemedText type="foot" themeColor="textSecondary" style={styles.weekLabel}>
+                Uge fra {shortDate(w.weekStart)}
+              </ThemedText>
+              <View style={[styles.weekBar, { backgroundColor: theme.line }]}>
+                <View style={[styles.fill, { width: `${(Math.max(0, w.amount) / max) * 100}%`, backgroundColor: theme.textSecondary }]} />
+              </View>
+              <ThemedText type="foot" style={styles.weekAmount}>
+                {kroner(w.amount)}
+              </ThemedText>
             </View>
-            <ThemedText type="foot" style={styles.weekAmount}>
-              {kroner(w.amount)}
-            </ThemedText>
-          </View>
-        ))}
-      </View>
+          ))}
+        </View>
+      )}
 
-      {onEdit && <Button title={budget === null ? 'Sæt et budget' : 'Ret budget'} variant="secondary" onPress={onEdit} />}
+      {onEdit && (
+        <Button
+          title={budget === null ? 'Sæt et budget' : 'Ret budget'}
+          variant={budget === null && spent === 0 ? 'ink' : 'secondary'}
+          onPress={onEdit}
+        />
+      )}
     </ThemedView>
   );
 }
@@ -291,11 +315,14 @@ export function BudgetForm({
   payday,
   onSave,
   onCancel,
+  heading = true,
 }: {
   budget: number | null;
   payday: number;
   onSave: (budget: number | null, payday: number) => Promise<void>;
   onCancel?: () => void;
+  /** Vis "Madbudget" som overskrift i kortet. Fra når siden selv har titlen. */
+  heading?: boolean;
 }) {
   const [amount, setAmount] = useState(budget ? String(budget) : '');
   const [day, setDay] = useState(String(payday));
@@ -319,7 +346,7 @@ export function BudgetForm({
 
   return (
     <ThemedView type="card" style={styles.card}>
-      <ThemedText type="title">Madbudget</ThemedText>
+      {heading && <ThemedText type="title">Madbudget</ThemedText>}
       <ThemedText themeColor="textSecondary">
         Hvor meget vil I bruge på mad fra lønningsdag til lønningsdag? Det, der ikke er mad, tæller ikke med.
       </ThemedText>
@@ -334,11 +361,7 @@ export function BudgetForm({
         <Button title="Gem budget" onPress={save} loading={saving} disabled={!valid} style={styles.action} />
         {onCancel && <Button title="Fortryd" variant="secondary" onPress={onCancel} style={styles.action} />}
       </View>
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
     </ThemedView>
   );
 }
@@ -395,7 +418,7 @@ function ReceiptRow({
       {(receipt.status === 'failed' || stale) && (
         <View style={styles.actions}>
           <Button title="Prøv igen" variant="secondary" onPress={onRetry} style={styles.action} />
-          <Button title="Slet" variant="secondary" onPress={onDelete} style={styles.action} />
+          <Button title="Slet kvitteringen" variant="secondary" onPress={onDelete} style={styles.action} />
         </View>
       )}
     </ReceiptStrip>
@@ -433,7 +456,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   weekLabel: {
-    width: 120,
+    width: 104,
   },
   weekBar: {
     flex: 1,
@@ -442,7 +465,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   weekAmount: {
-    width: 72,
+    width: 64,
     textAlign: 'right',
     fontVariant: ['tabular-nums'],
   },

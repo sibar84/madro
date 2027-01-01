@@ -1,9 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Ring } from '@/components/brand/ring';
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
+import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -190,7 +192,7 @@ export function Offers() {
   }
 
   return (
-    <Screen>
+    <Screen title="Tilbud">
       <ThemedText themeColor="textSecondary">
         Madro læser ugens aviser fra jeres butikker og vælger oftere retter med varer på tilbud, så ugen bliver
         billigere. I kan også taste et tilbud ind selv.
@@ -304,17 +306,13 @@ export function Offers() {
             </ChipRow>
           </View>
 
-          {formError && (
-            <ThemedText themeColor="bad" accessibilityRole="alert">
-              {formError}
-            </ThemedText>
-          )}
+          {formError && <Notice>{formError}</Notice>}
           <Button title="Gem tilbud" variant="secondary" onPress={onAdd} loading={saving} />
         </ThemedView>
       )}
 
       {loading ? (
-        <ActivityIndicator accessibilityLabel="Henter tilbud" />
+        <Ring label="Henter tilbud" />
       ) : offers.length === 0 ? (
         <ThemedText themeColor="textSecondary">Der er ingen tilbud endnu.</ThemedText>
       ) : (
@@ -344,11 +342,7 @@ export function Offers() {
         </ThemedView>
       )}
 
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
 
       <ThemedText type="foot" themeColor="textSecondary">
         Laver I planen igen efter nye tilbud, kommer tilbuddene med.

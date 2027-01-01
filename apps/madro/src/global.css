@@ -4,3 +4,18 @@
   --font-body:
     -apple-system, BlinkMacSystemFont, 'SF Pro Text', Roboto, 'Segoe UI', system-ui, sans-serif;
 }
+
+/*
+ * Tastaturfokus: en tydelig ring i rugbrød (kerne i mørk tilstand) med luft til,
+ * så den også ses rundt om blæk- og rødbedeknapper. Kun ved tastatur, ikke ved klik.
+ */
+:focus-visible {
+  outline: 2px solid #2b1d17;
+  outline-offset: 3px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :focus-visible {
+    outline-color: #f3eee4;
+  }
+}

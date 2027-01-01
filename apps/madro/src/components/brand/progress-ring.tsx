@@ -12,13 +12,17 @@ type ProgressRingProps = {
   /** Læses op i stedet for tallet i midten, fx "3 af 12 varer er i kurven". */
   label: string;
   children?: ReactNode;
+  /** Farven på målerens bue. Standard er blæk; madlavningens timer er skærmens ene rødbede. */
+  color?: string;
+  /** Farven på sporet under buen. */
+  track?: string;
 };
 
 /**
  * Ringen fra rødbeden som måler: hvor meget der er i kurven, eller hvor meget af budgettet der er brugt.
  * Tegnet i blæk på skorpens streg, så den ikke tager skærmens ene rødbede-element.
  */
-export function ProgressRing({ value, size = 88, stroke = 9, label, children }: ProgressRingProps) {
+export function ProgressRing({ value, size = 88, stroke = 9, label, children, color, track }: ProgressRingProps) {
   const theme = useTheme();
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
@@ -32,14 +36,14 @@ export function ProgressRing({ value, size = 88, stroke = 9, label, children }: 
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(part * 100) }}>
       <Svg width={size} height={size}>
-        <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={theme.line} strokeWidth={stroke} />
+        <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track ?? theme.line} strokeWidth={stroke} />
         {part > 0 && (
           <Circle
             cx={size / 2}
             cy={size / 2}
             r={r}
             fill="none"
-            stroke={over ? theme.bad : theme.text}
+            stroke={over ? theme.bad : (color ?? theme.text)}
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={`${c * part} ${c}`}

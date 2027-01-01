@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Notice } from '@/components/notice';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -98,11 +99,7 @@ export function RateMeal({ dishes, persons }: { dishes: Map<string, CatalogDish>
         {done ? 'Tak. Det tæller med, når næste uges forslag laves.' : 'Det, I ikke kunne lide, kommer ikke så hurtigt igen.'}
       </ThemedText>
 
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
     </ThemedView>
   );
 }

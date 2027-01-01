@@ -1,14 +1,32 @@
 import { Redirect, Stack, usePathname } from 'expo-router';
 
-import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BackButton } from '@/components/back-button';
+import { Ring } from '@/components/brand/ring';
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { HouseholdProvider, useHousehold } from '@/providers/household';
+
+/**
+ * Sider under navigationen: bjælken har kun tilbage-knappen, og titlen står stort
+ * i Bricolage øverst på siden, som på fanerne. `title` bruges stadig til
+ * browserens fane og skærmlæsere.
+ */
+const page = {
+  headerShown: true,
+  headerTitle: () => null,
+  headerShadowVisible: false,
+  headerBackTitle: 'Tilbage',
+  // På web findes ingen system-tilbage-knap, når siden er åbnet direkte, så vores egen står der altid.
+  ...(Platform.OS === 'web' ? { headerLeft: () => <BackButton /> } : {}),
+} as const;
+
+const toHousehold = Platform.OS === 'web' ? { headerLeft: () => <BackButton label="Husstand" fallback="/husstand" /> } : {};
 
 export default function AppLayout() {
   return (
@@ -21,7 +39,7 @@ export default function AppLayout() {
 function HouseholdNavigator() {
   const { household, loading, error } = useHousehold();
   const pathname = usePathname();
-  if (loading) return null;
+  if (loading) return <HouseholdLoading />;
   // Kunne husstanden ikke hentes, ved vi ikke, om brugeren har en. Så vises
   // fejlen i stedet for opstarten, så ingen opretter en husstand mere ved en fejl.
   if (error && !household) return <HouseholdError message={error} />;
@@ -35,25 +53,46 @@ function HouseholdNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={!!household}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="husstand" options={{ headerShown: true, title: 'Husstand', headerBackTitle: 'Tilbage' }} />
-        <Stack.Screen name="person/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'Husstand' }} />
-        <Stack.Screen name="person/ny" options={{ headerShown: true, title: 'Tilføj et barn', headerBackTitle: 'Tilbage' }} />
-        <Stack.Screen name="spisetid" options={{ headerShown: true, title: 'Spisetid og påmindelse', headerBackTitle: 'Tilbage' }} />
-        <Stack.Screen name="budget" options={{ headerShown: true, title: 'Madbudget', headerBackTitle: 'Tilbage' }} />
+        <Stack.Screen name="husstand" options={{ ...page, title: 'Husstand' }} />
+        <Stack.Screen name="person/[id]" options={{ ...page, ...toHousehold, title: 'Person', headerBackTitle: 'Husstand' }} />
+        <Stack.Screen name="person/ny" options={{ ...page, ...toHousehold, title: 'Tilføj et barn' }} />
+        <Stack.Screen name="spisetid" options={{ ...page, title: 'Spisetid og påmindelse' }} />
+        <Stack.Screen name="budget" options={{ ...page, title: 'Madbudget' }} />
         <Stack.Screen
           name="byt-ret"
-          options={{ headerShown: true, presentation: 'modal', title: 'Byt ret', headerBackTitle: 'Tilbage' }}
+          options={{
+            headerShown: true,
+            presentation: 'modal',
+            title: 'Byt ret',
+            headerBackTitle: 'Tilbage',
+            // Åbnet direkte på web er der ingen vej tilbage uden vores egen knap.
+            ...(Platform.OS === 'web' ? { headerLeft: () => <BackButton fallback="/plan" /> } : {}),
+          }}
         />
-        <Stack.Screen name="lav-mad" options={{ headerShown: true, title: 'Lav mad', headerBackTitle: 'Tilbage' }} />
-        <Stack.Screen name="feedback" options={{ headerShown: true, title: 'Fejl eller forslag', headerBackTitle: 'Tilbage' }} />
-        <Stack.Screen name="lager" options={{ headerShown: true, title: 'Lager', headerBackTitle: 'Tilbage' }} />
-        <Stack.Screen name="faste-varer" options={{ headerShown: true, title: 'Faste varer', headerBackTitle: 'Tilbage' }} />
-        <Stack.Screen name="tilbud" options={{ headerShown: true, title: 'Tilbud', headerBackTitle: 'Tilbage' }} />
+        {/* Håndfri madlavning fylder hele skærmen og har sin egen Luk-knap. */}
+        <Stack.Screen name="lav-mad" options={{ headerShown: false, title: 'Lav mad' }} />
+        <Stack.Screen name="feedback" options={{ ...page, title: 'Fejl eller forslag' }} />
+        <Stack.Screen name="lager" options={{ ...page, title: 'Lager' }} />
+        <Stack.Screen name="faste-varer" options={{ ...page, title: 'Faste varer' }} />
+        <Stack.Screen name="tilbud" options={{ ...page, title: 'Tilbud' }} />
       </Stack.Protected>
       {/* Uden for vagterne, så man også kan slette sin konto før og efter en husstand. */}
-      <Stack.Screen name="konto" options={{ headerShown: true, title: 'Din konto', headerBackTitle: 'Tilbage' }} />
+      <Stack.Screen name="konto" options={{ ...page, title: 'Din konto' }} />
     </Stack>
   );
+}
+
+/**
+ * Uden net prøver Supabase igen et par gange, før fejlen kommer, så hentningen kan tage sekunder.
+ * Ringen vises først efter et halvt sekund, så en hurtig start ikke blinker.
+ */
+function HouseholdLoading() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setShow(true), 500);
+    return () => clearTimeout(t);
+  }, []);
+  return <ThemedView style={[styles.fill, styles.center]}>{show && <Ring label="Henter jeres husstand" />}</ThemedView>;
 }
 
 function HouseholdError({ message }: { message: string }) {
@@ -73,7 +112,7 @@ function HouseholdError({ message }: { message: string }) {
           Madro kunne ikke hente jeres husstand
         </ThemedText>
         <ThemedText themeColor="textSecondary">{message}</ThemedText>
-        <ThemedText themeColor="textSecondary">Jeres plan og liste er ikke væk. Prøv igen om lidt.</ThemedText>
+        <ThemedText themeColor="textSecondary">Jeres plan og liste er ikke væk.</ThemedText>
         <Button title="Prøv igen" onPress={retry} loading={trying} />
       </SafeAreaView>
     </ThemedView>
@@ -83,6 +122,10 @@ function HouseholdError({ message }: { message: string }) {
 const styles = StyleSheet.create({
   fill: {
     flex: 1,
+  },
+  center: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   content: {
     flex: 1,

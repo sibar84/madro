@@ -20,6 +20,8 @@ export const Colors = {
     text: '#2B1D17', // rugbrød
     textSecondary: '#6B5A4E',
     line: '#E2D6C5',
+    // Kanten på indtastningsfelter: mindst 3:1 mod baggrund og kort, så feltet kan ses (WCAG 1.4.11).
+    field: '#8F7D6E',
     beet: '#8E1B42',
     beetSoft: '#F3DDE4',
     leaf: '#4F6E32', // dild, Plan
@@ -40,6 +42,7 @@ export const Colors = {
     text: '#F3EEE4',
     textSecondary: '#BCAA9C',
     line: '#3B2E26',
+    field: '#806E60',
     beet: '#E8789A',
     beetSoft: '#41202B',
     leaf: '#A9C27F',
@@ -137,8 +140,23 @@ export const Motion = {
   tap: 120,
   swap: 240,
   move: 420,
+  /** Forskydning mellem elementer, der kommer ind efter hinanden, fx ugens syv tallerkener. */
+  stagger: 70,
+} as const;
+
+/** Kubisk ease-out, som i prototypen: hurtigt ud af starten, blødt ind i målet. */
+export const Ease = [0.2, 0.8, 0.2, 1] as const;
+
+/** Stram sporvidde til Bricolage i store størrelser (ca. -0,02 em). */
+export const DisplayTracking = {
+  large: -0.7,
+  title: -0.4,
 } as const;
 
 // På web ligger fanebjælken (ca. 84 px) oven på indholdet, så det sidste skal kunne rulles fri af den.
 export const BottomTabInset = Platform.select({ ios: 50, android: 80, web: 76 }) ?? 0;
 export const MaxContentWidth = 720;
+/** Fra denne bredde får de skærme, der har to spalter, dem side om side (iPad på tværs, computer). */
+export const WideBreakpoint = 1000;
+/** Bredden til skærme med to spalter. Én spalte holder sig til MaxContentWidth. */
+export const WideContentWidth = 1120;

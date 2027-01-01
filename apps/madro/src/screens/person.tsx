@@ -1,9 +1,12 @@
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { Ring } from '@/components/brand/ring';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
+import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { backOr } from '@/lib/navigation';
 import { TextField } from '@/components/text-field';
@@ -79,8 +82,8 @@ export function Person({ id }: { id: string }) {
 
   if (missing) {
     return (
-      <Screen>
-        <ThemedText type="title">Personen findes ikke længere</ThemedText>
+      <Screen title="Personen findes ikke længere">
+        <ThemedText themeColor="textSecondary">Måske er de fjernet fra husstanden på en anden telefon.</ThemedText>
         <Button title="Tilbage" variant="secondary" onPress={() => backOr(router, '/husstand')} />
       </Screen>
     );
@@ -88,8 +91,7 @@ export function Person({ id }: { id: string }) {
   if (!person) {
     return (
       <Screen>
-        <ActivityIndicator accessibilityLabel="Henter personen" />
-        {error && <ThemedText themeColor="bad">{error}</ThemedText>}
+        {error ? <Notice>{error}</Notice> : <Ring label="Henter personen" />}
       </Screen>
     );
   }
@@ -97,7 +99,7 @@ export function Person({ id }: { id: string }) {
   const toggleOpen = (part: NonNullable<typeof open>) => setOpen(open === part ? null : part);
 
   return (
-    <Screen>
+    <Screen title={person.display_name}>
       <Stack.Screen options={{ title: person.display_name }} />
       <NameAndYear key={person.id} person={person} editable={editable} onChange={change} />
 
@@ -111,7 +113,8 @@ export function Person({ id }: { id: string }) {
               return (
                 <Chip
                   key={code}
-                  label={editable ? `${label}  ✕` : label}
+                  label={label}
+                  removable={editable}
                   accessibilityLabel={editable ? `Fjern ${label}` : label}
                   selected
                   disabled={!editable}
@@ -137,7 +140,8 @@ export function Person({ id }: { id: string }) {
             {person.dislikes.map((word) => (
               <Chip
                 key={word}
-                label={editable ? `${word}  ✕` : word}
+                label={word}
+                removable={editable}
                 accessibilityLabel={editable ? `Fjern ${word}` : word}
                 selected
                 disabled={!editable}
@@ -204,7 +208,7 @@ export function Person({ id }: { id: string }) {
             <ThemedView type="card" style={styles.confirm}>
               <ThemedText>Fjern {person.display_name} fra husstanden? Planen tager ikke længere hensyn til dem.</ThemedText>
               <View style={styles.actions}>
-                <Button title="Fjern" variant="secondary" onPress={remove} style={styles.action} />
+                <Button title={`Fjern ${person.display_name}`} variant="danger" onPress={remove} style={styles.action} />
                 <Button title="Behold" variant="secondary" onPress={() => setOpen(null)} style={styles.action} />
               </View>
             </ThemedView>
@@ -214,11 +218,7 @@ export function Person({ id }: { id: string }) {
         </View>
       )}
 
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
     </Screen>
   );
 }
@@ -379,7 +379,7 @@ export function NewChild() {
   }
 
   return (
-    <Screen>
+    <Screen title="Tilføj et barn">
       <ThemedText themeColor="textSecondary">Børn har ingen konto. I styrer deres allergier og dage herfra.</ThemedText>
       <TextField label="Navn" value={name} onChangeText={setName} maxLength={60} autoFocus />
       <TextField
@@ -391,11 +391,7 @@ export function NewChild() {
         placeholder="Fx 2021"
       />
       <Button title="Tilføj" onPress={add} loading={saving} disabled={!name.trim()} />
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
     </Screen>
   );
 }

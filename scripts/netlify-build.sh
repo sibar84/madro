@@ -27,4 +27,7 @@ esac
 
 cd apps/madro
 npm ci
-npx expo export --platform web --output-dir ../../_site/app
+# Tree shaking fjerner ubrugt kode fra pakkerne (især Sentry og Supabase): 3,5 MB -> 2,7 MB,
+# 905 -> 745 KB gzip (målt 2027-01-01). Slå de to linjer fra, hvis webappen opfører sig mærkeligt.
+EXPO_UNSTABLE_METRO_OPTIMIZE_GRAPH=1 EXPO_UNSTABLE_TREE_SHAKING=1 \
+  npx expo export --platform web --output-dir ../../_site/app

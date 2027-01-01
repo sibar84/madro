@@ -13,10 +13,11 @@ export function Budget() {
   if (!household) return null;
 
   return (
-    <Screen>
+    <Screen title="Madbudget">
       <BudgetForm
         budget={household.food_budget}
         payday={household.payday}
+        heading={false}
         onCancel={() => backOr(router, '/husstand')}
         onSave={async (food_budget, payday) => {
           await saveHouseholdSettings(household.id, { dinner_time: household.dinner_time, food_budget, payday });

@@ -1,12 +1,14 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
+import { Columns } from '@/components/columns';
 import { MealDay } from '@/components/meal-day';
 import { WeekStrip } from '@/components/week-strip';
 import { Ring } from '@/components/brand/ring';
+import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
@@ -51,6 +53,18 @@ export function Plan() {
     date;
   const selectedDay = plan?.days.find((d) => d.date === selected);
 
+  // Når familien siger ja til ugen, sættes tallerkenerne på bordet. Ikke når en uge,
+  // der allerede var aftalt, bliver hentet.
+  const [settled, setSettled] = useState(0);
+  const agreedBefore = useRef<{ week: string; agreed: boolean } | null>(null);
+  useEffect(() => {
+    if (!plan) return;
+    const agreed = !!plan.agreedAt;
+    const before = agreedBefore.current;
+    if (before && before.week === weekStart && !before.agreed && agreed) setSettled((n) => n + 1);
+    agreedBefore.current = { week: weekStart, agreed };
+  }, [plan, weekStart]);
+
   function changeWeek(week: string) {
     setWeekStart(week);
     setPicked(null);
@@ -82,7 +96,7 @@ export function Plan() {
           </ThemedText>
           <ThemedText>{names(persons)}</ThemedText>
         </View>
-        <Button title="Ret" variant="secondary" onPress={() => router.push('/husstand')} />
+        <Button title="Ret" accessibilityLabel="Ret hvem der spiser med" variant="secondary" onPress={() => router.push('/husstand')} />
       </View>
 
       <View style={styles.row}>
@@ -94,7 +108,11 @@ export function Plan() {
             {offers.length === 0 ? 'Ingen endnu' : offers.length === 1 ? '1 tilbud' : `${offers.length} tilbud`}
           </ThemedText>
         </View>
-        <Button title="Tilbud" variant="secondary" onPress={() => router.push('/tilbud')} />
+        <Button
+          title={offers.length === 0 ? 'Tilføj tilbud' : 'Se tilbud'}
+          variant="secondary"
+          onPress={() => router.push('/tilbud')}
+        />
       </View>
 
       <ThemedText type="sub" themeColor="textSecondary">
@@ -162,7 +180,7 @@ export function Plan() {
   );
 
   return (
-    <Screen tabs>
+    <Screen tabs wide={!!plan}>
       <TabHeader title="Plan" universe="plan" />
 
       <ChipRow>
@@ -179,52 +197,64 @@ export function Plan() {
             <ThemedText themeColor="textSecondary">Der er ikke lavet et forslag til ugen endnu.</ThemedText>
           )}
 
-          {plan && (
-            <WeekStrip days={plan.days} dishes={dishes} selected={selected} today={date} onSelect={setPicked} />
-          )}
+          <Columns
+            start={
+              <>
+                {plan && (
+                  <WeekStrip
+                    days={plan.days}
+                    dishes={dishes}
+                    selected={selected}
+                    today={date}
+                    onSelect={setPicked}
+                    settle={settled}
+                  />
+                )}
 
-          {selectedDay && (
-            <MealDay
-              key={selectedDay.date}
-              label={
-                selectedDay.date === date
-                  ? `I dag · ${dateLabel(selectedDay.date, selectedDay.weekday)}`
-                  : dateLabel(selectedDay.date, selectedDay.weekday)
-              }
-              highlight={selectedDay.date === date}
-              past={selectedDay.date < date}
-              day={selectedDay}
-              dish={selectedDay.dishId ? dishes.get(selectedDay.dishId) : undefined}
-              persons={persons}
-              onSwap={
-                canEdit
-                  ? () =>
-                      router.push({
-                        pathname: '/byt-ret',
-                        params: { uge: weekStart, dag: selectedDay.date },
-                      })
-                  : undefined
-              }
-              art="plate"
-              offers={offers}
-            />
-          )}
+                {selectedDay && (
+                  <MealDay
+                    key={selectedDay.date}
+                    label={
+                      selectedDay.date === date
+                        ? `I dag · ${dateLabel(selectedDay.date, selectedDay.weekday)}`
+                        : dateLabel(selectedDay.date, selectedDay.weekday)
+                    }
+                    highlight={selectedDay.date === date}
+                    past={selectedDay.date < date}
+                    day={selectedDay}
+                    dish={selectedDay.dishId ? dishes.get(selectedDay.dishId) : undefined}
+                    persons={persons}
+                    onSwap={
+                      canEdit
+                        ? () =>
+                            router.push({
+                              pathname: '/byt-ret',
+                              params: { uge: weekStart, dag: selectedDay.date },
+                            })
+                        : undefined
+                    }
+                    art="plate"
+                    offers={offers}
+                  />
+                )}
+              </>
+            }
+            end={
+              <>
+                {plan && <Agreement plan={plan} persons={persons} canEdit={canEdit} saving={saving} onAgree={agree} />}
 
-          {plan && <Agreement plan={plan} persons={persons} canEdit={canEdit} saving={saving} onAgree={agree} />}
+                {plan && cost !== null && (
+                  <PlanPrice cost={cost} budget={budget} onSetBudget={canEdit ? () => router.push('/budget') : undefined} />
+                )}
 
-          {plan && cost !== null && (
-            <PlanPrice cost={cost} budget={budget} onSetBudget={canEdit ? () => router.push('/budget') : undefined} />
-          )}
-
-          {plan && settings}
+                {plan && settings}
+              </>
+            }
+          />
         </>
       )}
 
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
     </Screen>
   );
 }
@@ -248,7 +278,7 @@ function Agreement({
     const [, month, day] = plan.agreedAt.slice(0, 10).split('-').map(Number);
     return (
       <ThemedText type="sub" themeColor="textSecondary" accessibilityLiveRegion="polite">
-        Ugen er aftalt{who ? `. ${who} sagde ja ${day}/${month}` : ''}. I kan stadig bytte en dag.
+        Ugen er klar{who ? `. ${who} sagde ja ${day}/${month}` : ''}. I kan stadig bytte en dag.
       </ThemedText>
     );
   }

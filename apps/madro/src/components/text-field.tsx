@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -8,8 +9,10 @@ type TextFieldProps = TextInputProps & {
   label: string;
 };
 
-export function TextField({ label, style, ...rest }: TextFieldProps) {
+export function TextField({ label, style, onFocus, onBlur, ...rest }: TextFieldProps) {
   const theme = useTheme();
+  // Feltet med markøren får en kant i blæk, så man kan se, hvor man skriver, også uden mus.
+  const [focused, setFocused] = useState(false);
 
   return (
     <View style={styles.wrap}>
@@ -21,9 +24,18 @@ export function TextField({ label, style, ...rest }: TextFieldProps) {
         placeholderTextColor={theme.textSecondary}
         style={[
           styles.input,
-          { backgroundColor: theme.card, borderColor: theme.line, color: theme.text },
+          { backgroundColor: theme.card, borderColor: focused ? theme.text : theme.field, color: theme.text },
+          focused && styles.focused,
           style,
         ]}
+        onFocus={(e) => {
+          setFocused(true);
+          onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          onBlur?.(e);
+        }}
         {...rest}
       />
     </View>
@@ -41,5 +53,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     fontFamily: Fonts.body,
     fontSize: TextSize.body,
+  },
+  focused: {
+    // 2 px uden at teksten flytter sig: den ekstra pixel tages fra polstringen.
+    borderWidth: 2,
+    paddingHorizontal: Spacing.three - 1,
   },
 });

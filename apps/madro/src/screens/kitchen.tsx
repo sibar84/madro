@@ -7,11 +7,12 @@ import { Plate } from '@/components/brand/snit';
 import { Button } from '@/components/button';
 import { ListGroup, ListRow } from '@/components/list-row';
 import { Ring } from '@/components/brand/ring';
+import { EmptyState } from '@/components/empty-state';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedView } from '@/components/themed-view';
-import { Radius, Spacing } from '@/constants/theme';
+import { Fonts, Radius, Spacing, TextSize } from '@/constants/theme';
 import { useMealPlan } from '@/hooks/use-meal-plan';
 import { useReminders } from '@/hooks/use-reminders';
 import { today } from '@/lib/meal-plan';
@@ -48,7 +49,14 @@ export function Kitchen() {
       <TabHeader title="Køkken" universe="kokken" />
 
       <View style={styles.section}>
-        <ThemedText type="head">Brug først</ThemedText>
+        <View style={styles.heading}>
+          <ThemedText type="title">Brug først</ThemedText>
+          {first.length > 0 && (
+            <ThemedText type="sub" themeColor="textSecondary">
+              {first.length === 1 ? 'Én ting skal spises snart' : `${first.length} ting skal spises snart`}
+            </ThemedText>
+          )}
+        </View>
         {first.length > 0 ? (
           <View style={styles.shelf}>
             {first.slice(0, 6).map((item) => (
@@ -102,15 +110,15 @@ export function Kitchen() {
           )}
         </ThemedView>
       ) : (
-        <ThemedView type="card" style={styles.card}>
-          <ThemedText type="title">{tonight ? 'Ingen aftensmad i dag' : 'Ugens plan mangler'}</ThemedText>
-          <ThemedText themeColor="textSecondary">
-            {tonight
+        <EmptyState
+          title={tonight ? 'Ingen aftensmad i dag' : 'Ugens plan mangler'}
+          body={
+            tonight
               ? 'Ingen spiser hjemme i aften ifølge planen.'
-              : 'Lav ugens plan, så står dagens ret og tidsplanen her.'}
-          </ThemedText>
-          {!tonight && <Button title="Lav ugens plan" onPress={() => router.navigate('/plan')} />}
-        </ThemedView>
+              : 'Lav ugens plan, så står dagens ret og tidsplanen her.'
+          }
+          action={tonight ? undefined : { title: 'Lav ugens plan', onPress: () => router.navigate('/plan') }}
+        />
       )}
 
       {dish && tonight && <RecipeCard key={dish.id} dishId={dish.id} dishName={dish.name} />}
@@ -138,16 +146,30 @@ function UseFirst({ item, date }: { item: PantryItem; date: string }) {
           styles.dot,
           { borderColor: theme.text, backgroundColor: urgent ? theme.text : 'transparent' },
         ]}>
-        <ThemedText type="head" style={urgent && { color: theme.background }}>
-          {Math.max(0, left)}
-        </ThemedText>
+        {/* Dagene står stort i Bricolage som en nedtælling. I dag er det ordet, ikke et nul. */}
+        {urgent ? (
+          <ThemedText type="head" style={[styles.dotWord, { color: theme.background }]}>
+            {left < 0 ? 'Nu' : 'I dag'}
+          </ThemedText>
+        ) : (
+          <>
+            <ThemedText type="title" style={styles.dotNumber}>
+              {left}
+            </ThemedText>
+            <ThemedText type="foot" themeColor="textSecondary" style={styles.dotUnit}>
+              {left === 1 ? 'dag' : 'dage'}
+            </ThemedText>
+          </>
+        )}
       </View>
       <ThemedText type="sub" numberOfLines={2} style={styles.foodName}>
         {item.name}
       </ThemedText>
-      <ThemedText type="foot" themeColor={left < 0 ? 'bad' : 'textSecondary'} style={styles.foodName}>
-        {expiryLabel(item, date)}
-      </ThemedText>
+      {left < 0 && (
+        <ThemedText type="foot" themeColor="bad" style={styles.foodName}>
+          {expiryLabel(item, date)}
+        </ThemedText>
+      )}
     </View>
   );
 }
@@ -185,13 +207,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.one,
   },
+  heading: {
+    gap: Spacing.half,
+  },
   dot: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 76,
+    height: 76,
+    borderRadius: 38,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  dotNumber: {
+    fontSize: TextSize.large,
+    lineHeight: TextSize.large,
+    fontVariant: ['tabular-nums'],
+  },
+  dotUnit: {
+    marginTop: -Spacing.half,
+  },
+  dotWord: {
+    fontFamily: Fonts.display,
+    fontWeight: 700,
   },
   foodName: {
     textAlign: 'center',

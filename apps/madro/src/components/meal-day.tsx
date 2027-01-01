@@ -1,8 +1,9 @@
 import * as WebBrowser from 'expo-web-browser';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { DaySlice, Plate, PlateBand } from '@/components/brand/snit';
 import { Button } from '@/components/button';
+import { AllergyLine } from '@/components/allergy-line';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -78,6 +79,9 @@ export function MealDay({
   art,
 }: MealDayProps) {
   const theme = useTheme();
+  // På smalle telefoner (320 pt) giver en mindre tallerken retten plads til at stå på få linjer.
+  const { width } = useWindowDimensions();
+  const plateSize = width < 380 ? 72 : 112;
   const { eaters, missing, reasons, allergy } = dayFacts(day, dish, persons, offers);
   const title = dish?.name ?? (day.dishId ? 'Retten findes ikke længere' : 'Ingen aftensmad');
 
@@ -92,7 +96,7 @@ export function MealDay({
       )}
       {art === 'plate' ? (
         <View style={styles.plateRow}>
-          {dish && <Plate dish={dish.name} size={112} />}
+          {dish && <Plate dish={dish.name} size={plateSize} />}
           <View style={styles.plateText}>
             <ThemedText type="cap" themeColor={highlight ? 'text' : 'textSecondary'}>
               {label}
@@ -118,10 +122,7 @@ export function MealDay({
         </ThemedText>
       )}
       {allergy && (
-        <ThemedText type="sub" themeColor={allergy.safe ? 'leaf' : 'bad'} style={styles.allergy}>
-          {allergy.safe ? '✓ ' : '! '}
-          {allergy.text}
-        </ThemedText>
+        <AllergyLine safe={allergy.safe} text={allergy.text} />
       )}
       {dish && missing.length > 0 && eaters.length > 0 && (
         <ThemedText type="sub" themeColor="textSecondary">
@@ -137,7 +138,7 @@ export function MealDay({
           )}
           {dish?.recipe_url && (
             <Button
-              title="Opskrift"
+              title="Se opskriften"
               variant="secondary"
               accessibilityHint="Åbner opskriften i browseren"
               onPress={() => WebBrowser.openBrowserAsync(dish.recipe_url!)}
@@ -178,9 +179,6 @@ const styles = StyleSheet.create({
   },
   past: {
     opacity: 0.6,
-  },
-  allergy: {
-    fontWeight: 600,
   },
   actions: {
     flexDirection: 'row',

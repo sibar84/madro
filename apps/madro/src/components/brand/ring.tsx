@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
 
 type RingProps = {
@@ -17,17 +18,7 @@ type RingProps = {
 export function Ring({ label, size = 36 }: RingProps) {
   const theme = useTheme();
   const [spin] = useState(() => new Animated.Value(0));
-  const [still, setStill] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    AccessibilityInfo.isReduceMotionEnabled().then((v) => alive && setStill(v));
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setStill);
-    return () => {
-      alive = false;
-      sub.remove();
-    };
-  }, []);
+  const still = useReducedMotion();
 
   useEffect(() => {
     if (still) return;

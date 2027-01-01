@@ -6,13 +6,15 @@ import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { ProgressRing } from '@/components/brand/progress-ring';
 import { Ring } from '@/components/brand/ring';
+import { Icon } from '@/components/icon';
+import { Notice } from '@/components/notice';
+import { EmptyState } from '@/components/empty-state';
 import { Screen } from '@/components/screen';
 import { ShoppingRow } from '@/components/shopping-row';
 import { TextField } from '@/components/text-field';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useShoppingList } from '@/hooks/use-shopping-list';
 import { today } from '@/lib/meal-plan';
 import { addDays, mondayOf } from '@/planner/engine';
@@ -84,12 +86,14 @@ export function Shopping() {
           <ProgressRing
             value={inBasket.length / visible.length}
             label={`${inBasket.length} af ${visible.length} varer er i kurven`}>
-            <ThemedText type="head">{toBuy.length}</ThemedText>
+            {toBuy.length === 0 ? <Icon name="check" size={28} /> : <ThemedText type="head">{toBuy.length}</ThemedText>}
           </ProgressRing>
           <View style={styles.grow}>
             <ThemedText type="title">{toBuy.length === 0 ? 'Alt er i kurven' : `${toBuy.length} ${toBuy.length === 1 ? 'vare' : 'varer'} tilbage`}</ThemedText>
-            <ThemedText type="sub" themeColor="textSecondary">
-              {inBasket.length} af {visible.length} er i kurven
+            <ThemedText type="sub" themeColor="textSecondary" accessibilityLiveRegion="polite">
+              {toBuy.length === 0
+                ? `${visible.length === 1 ? 'Den ene vare' : `Alle ${visible.length} varer`} er med. God tur hjem.`
+                : `${inBasket.length} af ${visible.length} er i kurven`}
             </ThemedText>
           </View>
         </View>
@@ -112,15 +116,15 @@ export function Shopping() {
       {loading && visible.length === 0 ? (
         <Ring label="Henter indkøbslisten" />
       ) : visible.length === 0 ? (
-        <ThemedView type="card" style={styles.card}>
-          <ThemedText type="title">Listen er tom</ThemedText>
-          <ThemedText themeColor="textSecondary">
-            {plan
+        <EmptyState
+          title="Listen er tom"
+          body={
+            plan
               ? 'Tilføj det, I mangler, eller læg faste varer på, som skal med hver uge.'
-              : 'Lav ugens plan, så kommer varerne til aftensmaden på listen her.'}
-          </ThemedText>
-          {!plan && <Button title="Lav ugens plan" onPress={() => router.navigate('/plan')} />}
-        </ThemedView>
+              : 'Lav ugens plan, så kommer varerne til aftensmaden på listen her.'
+          }
+          action={plan ? undefined : { title: 'Lav ugens plan', onPress: () => router.navigate('/plan') }}
+        />
       ) : (
         <>
           {sections.map((section) => (
@@ -142,16 +146,12 @@ export function Shopping() {
         </>
       )}
 
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
 
       {canEditStaples && (
         <View style={styles.links}>
           <Button title="Faste varer" variant="secondary" onPress={() => router.push('/faste-varer')} style={styles.link} />
-          <Button title="Tilbud" variant="secondary" onPress={() => router.push('/tilbud')} style={styles.link} />
+          <Button title="Ugens tilbud" variant="secondary" onPress={() => router.push('/tilbud')} style={styles.link} />
         </View>
       )}
       <ThemedText type="foot" themeColor="textSecondary">
@@ -183,11 +183,6 @@ const styles = StyleSheet.create({
   },
   grow: {
     flex: 1,
-  },
-  card: {
-    borderRadius: Radius.card,
-    padding: Spacing.four,
-    gap: Spacing.two,
   },
   section: {
     gap: Spacing.two,
