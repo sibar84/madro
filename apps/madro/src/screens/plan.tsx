@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
@@ -52,6 +52,18 @@ export function Plan() {
     plan?.days[0]?.date ??
     date;
   const selectedDay = plan?.days.find((d) => d.date === selected);
+
+  // Når familien siger ja til ugen, sættes tallerkenerne på bordet. Ikke når en uge,
+  // der allerede var aftalt, bliver hentet.
+  const [settled, setSettled] = useState(0);
+  const agreedBefore = useRef<{ week: string; agreed: boolean } | null>(null);
+  useEffect(() => {
+    if (!plan) return;
+    const agreed = !!plan.agreedAt;
+    const before = agreedBefore.current;
+    if (before && before.week === weekStart && !before.agreed && agreed) setSettled((n) => n + 1);
+    agreedBefore.current = { week: weekStart, agreed };
+  }, [plan, weekStart]);
 
   function changeWeek(week: string) {
     setWeekStart(week);
@@ -188,47 +200,54 @@ export function Plan() {
           <Columns
             start={
               <>
-              {plan && (
-                <WeekStrip days={plan.days} dishes={dishes} selected={selected} today={date} onSelect={setPicked} />
-              )}
+                {plan && (
+                  <WeekStrip
+                    days={plan.days}
+                    dishes={dishes}
+                    selected={selected}
+                    today={date}
+                    onSelect={setPicked}
+                    settle={settled}
+                  />
+                )}
 
-              {selectedDay && (
-                <MealDay
-                  key={selectedDay.date}
-                  label={
-                    selectedDay.date === date
-                      ? `I dag · ${dateLabel(selectedDay.date, selectedDay.weekday)}`
-                      : dateLabel(selectedDay.date, selectedDay.weekday)
-                  }
-                  highlight={selectedDay.date === date}
-                  past={selectedDay.date < date}
-                  day={selectedDay}
-                  dish={selectedDay.dishId ? dishes.get(selectedDay.dishId) : undefined}
-                  persons={persons}
-                  onSwap={
-                    canEdit
-                      ? () =>
-                          router.push({
-                            pathname: '/byt-ret',
-                            params: { uge: weekStart, dag: selectedDay.date },
-                          })
-                      : undefined
-                  }
-                  art="plate"
-                  offers={offers}
-                />
-              )}
+                {selectedDay && (
+                  <MealDay
+                    key={selectedDay.date}
+                    label={
+                      selectedDay.date === date
+                        ? `I dag · ${dateLabel(selectedDay.date, selectedDay.weekday)}`
+                        : dateLabel(selectedDay.date, selectedDay.weekday)
+                    }
+                    highlight={selectedDay.date === date}
+                    past={selectedDay.date < date}
+                    day={selectedDay}
+                    dish={selectedDay.dishId ? dishes.get(selectedDay.dishId) : undefined}
+                    persons={persons}
+                    onSwap={
+                      canEdit
+                        ? () =>
+                            router.push({
+                              pathname: '/byt-ret',
+                              params: { uge: weekStart, dag: selectedDay.date },
+                            })
+                        : undefined
+                    }
+                    art="plate"
+                    offers={offers}
+                  />
+                )}
               </>
             }
             end={
               <>
-              {plan && <Agreement plan={plan} persons={persons} canEdit={canEdit} saving={saving} onAgree={agree} />}
+                {plan && <Agreement plan={plan} persons={persons} canEdit={canEdit} saving={saving} onAgree={agree} />}
 
-              {plan && cost !== null && (
-                <PlanPrice cost={cost} budget={budget} onSetBudget={canEdit ? () => router.push('/budget') : undefined} />
-              )}
+                {plan && cost !== null && (
+                  <PlanPrice cost={cost} budget={budget} onSetBudget={canEdit ? () => router.push('/budget') : undefined} />
+                )}
 
-              {plan && settings}
+                {plan && settings}
               </>
             }
           />

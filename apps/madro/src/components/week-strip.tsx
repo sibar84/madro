@@ -1,8 +1,10 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
 import { Plate } from '@/components/brand/snit';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Ease, Motion, Radius, Spacing } from '@/constants/theme';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
 import type { CatalogDish } from '@/lib/meal-plan';
 import type { PlannedDay } from '@/planner/engine';
@@ -15,18 +17,23 @@ type WeekStripProps = {
   selected: string;
   today: string;
   onSelect: (date: string) => void;
+  /**
+   * Tæller op, når familien siger ja til ugen. Så bliver de syv tallerkener sat
+   * på bordet én efter én, mandag først: ugen er klar.
+   */
+  settle?: number;
 };
 
 /**
  * Ugen som syv små tallerkener. Tryk på en dag for at se den under striben.
  * Dage, der er gået, er dæmpede, og i dag har en prik.
  */
-export function WeekStrip({ days, dishes, selected, today, onSelect }: WeekStripProps) {
+export function WeekStrip({ days, dishes, selected, today, onSelect, settle = 0 }: WeekStripProps) {
   const theme = useTheme();
 
   return (
     <View style={styles.row} role="tablist" aria-label="Ugens dage">
-      {days.map((day) => {
+      {days.map((day, index) => {
         const dish = day.dishId ? dishes.get(day.dishId) : undefined;
         const isSelected = day.date === selected;
         const isToday = day.date === today;
@@ -46,7 +53,9 @@ export function WeekStrip({ days, dishes, selected, today, onSelect }: WeekStrip
               pressed && styles.pressed,
             ]}>
             {dish ? (
-              <Plate dish={dish.name} size={38} />
+              <SetDown settle={settle} delay={index * Motion.stagger}>
+                <Plate dish={dish.name} size={38} />
+              </SetDown>
             ) : (
               <View style={[styles.empty, { borderColor: theme.line }]} />
             )}
@@ -59,6 +68,33 @@ export function WeekStrip({ days, dishes, selected, today, onSelect }: WeekStrip
       })}
     </View>
   );
+}
+
+/**
+ * En tallerken, der løftes lidt og sættes ned igen. Kører kun, når `settle` skifter,
+ * ikke når skærmen åbnes. Ved reduceret bevægelse står den stille.
+ */
+function SetDown({ settle, delay, children }: { settle: number; delay: number; children: ReactNode }) {
+  const still = useReducedMotion();
+  const [t] = useState(() => new Animated.Value(1));
+
+  useEffect(() => {
+    if (settle === 0 || still) return;
+    t.setValue(0);
+    const anim = Animated.timing(t, {
+      toValue: 1,
+      duration: Motion.move,
+      delay,
+      easing: Easing.bezier(...Ease),
+      useNativeDriver: true,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [settle, still, delay, t]);
+
+  const translateY = t.interpolate({ inputRange: [0, 1], outputRange: [-10, 0] });
+  const scale = t.interpolate({ inputRange: [0, 1], outputRange: [1.12, 1] });
+  return <Animated.View style={{ transform: [{ translateY }, { scale }] }}>{children}</Animated.View>;
 }
 
 const styles = StyleSheet.create({
