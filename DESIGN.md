@@ -146,7 +146,8 @@ En varm, næsten monokrom palet af brød og linned med to stærke krydderier.
 - **Kort** (#FBF8F2, mørk #2A1F19): kort, felter, sekundære knapper.
 - **Skorpe** (#E9D8C4): trykket række, avatarbund i fanehovedet.
 - **Streg** (#E2D6C5): hårstreger og kanter.
-- **Rugbrød lys** (#6B5A4E): sekundær tekst (5,2:1 på kerne).
+- **Rugbrød lys** (#6B5A4E): sekundær tekst (5,7:1 på kerne).
+- **Feltkant** (#8F7D6E, mørk #806E60): kanten på indtastningsfelter, mindst 3:1 mod kerne og kort. Streg er for lys til at vise, hvor et felt er. Feltet med markøren får 2 px kant i rugbrød.
 
 ### Universe markers
 - **Dild** (#4F6E32) Plan, **Sennep** (#E6B640) Indkøb, **Rugbrød** Køkken, **Fjord** (#2B5C8F) Økonomi. Kun som en 6 px prik over fanen og en 12 px prik i titlens flise.
@@ -161,7 +162,7 @@ En varm, næsten monokrom palet af brød og linned med to stærke krydderier.
 **Display:** Bricolage Grotesque 700 (indlæst med expo-font), sporvidde -0,02 em. **Body:** systemfonten (SF Pro, Roboto, Segoe UI).
 
 ### Hierarchy
-- **Large** (700, 34/40): skærmtitler, både på faner og på sider under navigationen, og spørgsmål i Kom i gang.
+- **Large** (700, 34/38): skærmtitler, både på faner og på sider under navigationen, og spørgsmål i Kom i gang.
 - **Title** (700, 22/28): kortoverskrifter, retnavne, personnavne.
 - **Head** (600, 17/22): knaptekst og små overskrifter.
 - **Body** (400, 17/24): brødtekst. Hold linjer under ca. 70 tegn.

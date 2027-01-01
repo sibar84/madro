@@ -20,6 +20,8 @@ export const Colors = {
     text: '#2B1D17', // rugbrød
     textSecondary: '#6B5A4E',
     line: '#E2D6C5',
+    // Kanten på indtastningsfelter: mindst 3:1 mod baggrund og kort, så feltet kan ses (WCAG 1.4.11).
+    field: '#8F7D6E',
     beet: '#8E1B42',
     beetSoft: '#F3DDE4',
     leaf: '#4F6E32', // dild, Plan
@@ -40,6 +42,7 @@ export const Colors = {
     text: '#F3EEE4',
     textSecondary: '#BCAA9C',
     line: '#3B2E26',
+    field: '#806E60',
     beet: '#E8789A',
     beetSoft: '#41202B',
     leaf: '#A9C27F',
