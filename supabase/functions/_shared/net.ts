@@ -85,3 +85,51 @@ export async function fetchText(
   }
   return null;
 }
+
+/**
+ * Henter en fil (fx en PDF-avis) med samme regler som fetchText.
+ * Giver indholdstypen og bytes, eller null, hvis filen er for stor, ikke kan hentes, eller adressen er privat.
+ */
+export async function fetchBytes(
+  start: URL,
+  options: { accept: string; agent: string; maxBytes: number },
+): Promise<{ type: string; bytes: Uint8Array; url: URL } | null> {
+  let url = start;
+  for (let hop = 0; hop <= 3; hop++) {
+    if (!(await isPublicHost(url.hostname))) return null;
+    const response = await fetch(url, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(15000),
+      headers: { Accept: options.accept, 'User-Agent': options.agent },
+    });
+    if (response.status >= 300 && response.status < 400) {
+      const next = response.headers.get('location');
+      const target = next ? safeUrl(new URL(next, url).toString()) : null;
+      if (!target) return null;
+      url = target;
+      continue;
+    }
+    if (!response.ok || !response.body) return null;
+    const reader = response.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > options.maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(size);
+    let at = 0;
+    for (const c of chunks) {
+      bytes.set(c, at);
+      at += c.length;
+    }
+    return { type: response.headers.get('content-type') ?? '', bytes, url };
+  }
+  return null;
+}
