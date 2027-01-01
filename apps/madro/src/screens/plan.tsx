@@ -278,7 +278,7 @@ function Agreement({
     const [, month, day] = plan.agreedAt.slice(0, 10).split('-').map(Number);
     return (
       <ThemedText type="sub" themeColor="textSecondary" accessibilityLiveRegion="polite">
-        Ugen er aftalt{who ? `. ${who} sagde ja ${day}/${month}` : ''}. I kan stadig bytte en dag.
+        Ugen er klar{who ? `. ${who} sagde ja ${day}/${month}` : ''}. I kan stadig bytte en dag.
       </ThemedText>
     );
   }

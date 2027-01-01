@@ -6,6 +6,7 @@ import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { ProgressRing } from '@/components/brand/progress-ring';
 import { Ring } from '@/components/brand/ring';
+import { Icon } from '@/components/icon';
 import { Notice } from '@/components/notice';
 import { EmptyState } from '@/components/empty-state';
 import { Screen } from '@/components/screen';
@@ -85,12 +86,14 @@ export function Shopping() {
           <ProgressRing
             value={inBasket.length / visible.length}
             label={`${inBasket.length} af ${visible.length} varer er i kurven`}>
-            <ThemedText type="head">{toBuy.length}</ThemedText>
+            {toBuy.length === 0 ? <Icon name="check" size={28} /> : <ThemedText type="head">{toBuy.length}</ThemedText>}
           </ProgressRing>
           <View style={styles.grow}>
             <ThemedText type="title">{toBuy.length === 0 ? 'Alt er i kurven' : `${toBuy.length} ${toBuy.length === 1 ? 'vare' : 'varer'} tilbage`}</ThemedText>
-            <ThemedText type="sub" themeColor="textSecondary">
-              {inBasket.length} af {visible.length} er i kurven
+            <ThemedText type="sub" themeColor="textSecondary" accessibilityLiveRegion="polite">
+              {toBuy.length === 0
+                ? `${visible.length === 1 ? 'Den ene vare' : `Alle ${visible.length} varer`} er med. God tur hjem.`
+                : `${inBasket.length} af ${visible.length} er i kurven`}
             </ThemedText>
           </View>
         </View>
