@@ -1,4 +1,4 @@
-import type { Person, ReasonCode } from '@/planner/engine';
+import type { OfferMatch, Person, ReasonCode } from '@/planner/engine';
 
 export const ALLERGENS = [
   ['jordnoedder', 'Jordnødder'],
@@ -28,9 +28,19 @@ export function names(people: Person[]): string {
   return list.length <= 1 ? (list[0] ?? '') : `${list.slice(0, -1).join(', ')} og ${list[list.length - 1]}`;
 }
 
-/** Begrundelsen som en kort sætning. eaters er dem, der spiser med den dag. */
-export function reasonText(code: ReasonCode, eaters: Person[]): string {
+/** "Hakket oksekød 8-12 %" bliver "Hakket oksekød". */
+function productName(product: string): string {
+  return product.replace(/\s*[0-9].*$/, '').trim() || product;
+}
+
+/**
+ * Begrundelsen som en kort sætning. eaters er dem, der spiser med den dag.
+ * deal er det bedste tilbud, der passer til retten, hvis der er et.
+ */
+export function reasonText(code: ReasonCode, eaters: Person[], deal?: OfferMatch): string {
   switch (code) {
+    case 'tilbud':
+      return deal ? `${productName(deal.offer.product)} er på tilbud i ${deal.offer.store}` : 'Bruger en vare på tilbud';
     case 'travl_dag':
       return 'Hurtig ret, fordi I har travlt';
     case 'hensyn':
@@ -45,9 +55,13 @@ export function reasonText(code: ReasonCode, eaters: Person[]): string {
       return 'Passer til årstiden';
     case 'ny_protein':
       return 'Afveksling fra i går';
+    case 'billig':
+      return 'Billigere ret, så ugen holder budgettet';
     case 'ingen_hjemme':
       return 'Ingen spiser hjemme';
     case 'ingen_ret':
       return 'Ingen ret passer til alle hensyn';
+    case 'kunne_lide':
+      return 'I kunne lide den sidst';
   }
 }

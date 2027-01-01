@@ -1,12 +1,14 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
+import { Ring } from '@/components/brand/ring';
 import { Screen } from '@/components/screen';
 import { ShoppingRow } from '@/components/shopping-row';
 import { TextField } from '@/components/text-field';
+import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -57,7 +59,7 @@ export function Shopping() {
 
   return (
     <Screen tabs>
-      <ThemedText type="large">Indkøb</ThemedText>
+      <TabHeader title="Indkøb" universe="indkob" />
 
       <ChipRow>
         <Chip label="Denne uge" selected={weekStart === thisWeek} onPress={() => setWeekStart(thisWeek)} />
@@ -91,7 +93,7 @@ export function Shopping() {
       </View>
 
       {loading && visible.length === 0 ? (
-        <ActivityIndicator accessibilityLabel="Henter indkøbslisten" />
+        <Ring label="Henter indkøbslisten" />
       ) : visible.length === 0 ? (
         <ThemedView type="card" style={styles.card}>
           <ThemedText type="title">Listen er tom</ThemedText>
@@ -135,7 +137,10 @@ export function Shopping() {
       )}
 
       {canEditStaples && (
-        <Button title="Faste varer" variant="secondary" onPress={() => router.push('/faste-varer')} />
+        <View style={styles.links}>
+          <Button title="Faste varer" variant="secondary" onPress={() => router.push('/faste-varer')} style={styles.link} />
+          <Button title="Tilbud" variant="secondary" onPress={() => router.push('/tilbud')} style={styles.link} />
+        </View>
       )}
       <ThemedText type="foot" themeColor="textSecondary">
         Listen opdateres live for alle i husstanden. Varerne står i den rækkefølge, de fleste butikker har
@@ -146,6 +151,14 @@ export function Shopping() {
 }
 
 const styles = StyleSheet.create({
+  links: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  link: {
+    flexGrow: 1,
+  },
   addRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',

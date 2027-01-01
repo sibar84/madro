@@ -4,6 +4,7 @@ const messages: Record<string, string> = {
   not_allowed: 'Det har du ikke adgang til.',
   last_owner: 'Du er den eneste ejer. Giv ejerskabet videre, før du forlader husstanden.',
   not_authenticated: 'Du er ikke logget ind længere. Log ind igen.',
+  invalid_rating: 'Tomlen kunne ikke gemmes, fordi der ikke var aftensmad på planen den dag.',
   invalid_plan: 'Planen kunne ikke gemmes, fordi en ret eller en person ikke findes længere. Lav planen igen.',
 };
 
@@ -27,5 +28,6 @@ export function errorText(error: unknown) {
   if (/token has expired|token is invalid|otp/i.test(message)) return 'Koden er forkert eller udløbet. Prøv igen, eller få en ny kode.';
   if (/rate limit|security purposes/i.test(message)) return 'Vent et øjeblik, før du beder om en ny kode.';
   if (/network|fetch/i.test(message)) return 'Der er ingen forbindelse. Tjek internettet og prøv igen.';
-  return `Noget gik galt: ${message}`;
+  // Den tekniske besked står i konsollen og i Sentry, ikke på skærmen.
+  return 'Noget gik galt. Prøv igen om lidt.';
 }

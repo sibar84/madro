@@ -1,3 +1,4 @@
+import type { SpendLine } from '@/economy/budget';
 import { newId } from '@/shopping/queue';
 import { supabase } from '@/lib/supabase';
 
@@ -20,6 +21,15 @@ export type Receipt = {
   created_at: string;
   receipt_lines: ReceiptLine[];
 };
+
+/** Linjerne fra de læste kvitteringer, dateret med købsdagen, så budgettet kan regne på dem. */
+export function spendLines(receipts: Receipt[]): SpendLine[] {
+  return receipts.flatMap((r) =>
+    r.status === 'done'
+      ? r.receipt_lines.map((l) => ({ ...l, purchased_on: r.purchased_on ?? r.created_at.slice(0, 10) }))
+      : [],
+  );
+}
 
 /** Kategorierne på en kvittering: butikkens gange plus det, der ikke er mad. */
 export const RECEIPT_CATEGORIES = [
@@ -117,7 +127,7 @@ export function receiptError(code: string | null): string {
     case 'not_configured':
       return 'Kvitteringslæsning er ikke slået til endnu.';
     case 'no_lines':
-      return 'Madro fandt ingen varer på billedet. Tag et skarpere billede af hele kvitteringen.';
+      return 'Der var ingen varer at læse på billedet. Tag et skarpere billede af hele kvitteringen.';
     case 'refused':
     case 'unreadable':
     case 'too_long':

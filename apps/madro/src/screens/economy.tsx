@@ -1,11 +1,13 @@
 import * as ImagePicker from 'expo-image-picker';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
+import { Ring } from '@/components/brand/ring';
 import { Screen } from '@/components/screen';
+import { TabHeader } from '@/components/tab-header';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -19,8 +21,8 @@ import {
   readReceipt,
   RECEIPT_CATEGORIES,
   receiptError,
-  saveHouseholdSettings,
   scanReceipt,
+  spendLines,
   type Receipt,
   type ReceiptLine,
 } from '@/lib/economy';
@@ -37,14 +39,14 @@ async function functionError(e: unknown): Promise<string> {
   return body?.error ? receiptError(body.error) : errorText(e);
 }
 
-/** Madbudget, kvitteringer og indbakken med linjer, Madro er i tvivl om. */
+/** Madbudget, kvitteringer og de linjer, familien skal tjekke. */
 export function Economy() {
-  const { household, refresh } = useHousehold();
+  const router = useRouter();
+  const { household } = useHousehold();
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [loading, setLoading] = useState(true);
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
   // Tidspunktet listen sidst blev hentet. Bruges til at se, om en læsning er gået i stå.
   const [loadedAt, setLoadedAt] = useState(0);
   const canEdit = household?.role === 'owner' || household?.role === 'adult';
@@ -63,11 +65,7 @@ export function Economy() {
   useFocusEffect(load);
 
   const period = periodFor(today(), household?.payday ?? 1);
-  const lines = receipts.flatMap((r) =>
-    r.status === 'done'
-      ? r.receipt_lines.map((l) => ({ ...l, purchased_on: r.purchased_on ?? r.created_at.slice(0, 10) }))
-      : [],
-  );
+  const lines = spendLines(receipts);
   const spent = spending(lines, period);
   const inbox = receipts.flatMap((r) =>
     r.receipt_lines.filter((l) => !l.certain && !l.confirmed_at).map((l) => ({ line: l, receipt: r })),
@@ -80,7 +78,7 @@ export function Economy() {
     if (source === 'camera') {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
       if (!permission.granted) {
-        setError('Madro har ikke lov til at bruge kameraet. Slå det til under Indstillinger på telefonen.');
+        setError('Telefonen giver ikke lov til kameraet. Slå det til under Indstillinger på telefonen.');
         return;
       }
     }
@@ -134,37 +132,30 @@ export function Economy() {
 
   return (
     <Screen tabs>
-      <ThemedText type="large">Økonomi</ThemedText>
+      <TabHeader title="Økonomi" universe="okonomi" />
 
-      {household && (editing || (household.food_budget === null && canEdit)) ? (
-        <BudgetForm
-          budget={household.food_budget}
-          payday={household.payday}
-          onCancel={household.food_budget === null ? undefined : () => setEditing(false)}
-          onSave={async (food_budget, payday) => {
-            await saveHouseholdSettings(household.id, { dinner_time: household.dinner_time, food_budget, payday });
-            await refresh();
-            setEditing(false);
-          }}
-        />
-      ) : (
-        <BudgetCard
-          budget={household?.food_budget ?? null}
-          spent={spent.total}
-          weeks={spent.weeks}
-          period={period}
-          onEdit={canEdit ? () => setEditing(true) : undefined}
-        />
-      )}
+      <BudgetCard
+        budget={household?.food_budget ?? null}
+        spent={spent.total}
+        weeks={spent.weeks}
+        period={period}
+        onEdit={canEdit ? () => router.push('/budget') : undefined}
+      />
 
       <View style={styles.section}>
         <ThemedText type="head">Kvitteringer</ThemedText>
         <ThemedText themeColor="textSecondary">
-          Tag et billede af kvitteringen. Madro læser varerne og lægger dem i madbudgettet.
+          Tag et billede af kvitteringen, så kommer varerne med i madbudgettet.
         </ThemedText>
         <View style={styles.actions}>
           {Platform.OS !== 'web' && (
-            <Button title="Scan kvittering" onPress={() => onScan('camera')} loading={scanning} style={styles.action} />
+            <Button
+              title="Scan kvittering"
+              variant="primary"
+              onPress={() => onScan('camera')}
+              loading={scanning}
+              style={styles.action}
+            />
           )}
           <Button
             title={Platform.OS === 'web' ? 'Vælg billede af kvittering' : 'Vælg billede'}
@@ -177,7 +168,7 @@ export function Economy() {
         </View>
         {scanning && (
           <ThemedText type="sub" themeColor="textSecondary" accessibilityLiveRegion="polite">
-            Madro læser kvitteringen …
+            Læser kvitteringen …
           </ThemedText>
         )}
       </View>
@@ -192,7 +183,7 @@ export function Economy() {
         <View style={styles.section}>
           <ThemedText type="head">Tjek {inbox.length === 1 ? 'en linje' : `${inbox.length} linjer`}</ThemedText>
           <ThemedText themeColor="textSecondary">
-            Madro er i tvivl om, hvad det her er. Vælg en kategori, så husker budgettet det rigtigt.
+            Hvad er det her? Vælg en kategori, så tæller det rigtigt i budgettet.
           </ThemedText>
           {inbox.map(({ line, receipt }) => (
             <InboxLine key={line.id} line={line} receipt={receipt} onConfirm={(c) => onConfirm(line, c)} />
@@ -201,7 +192,7 @@ export function Economy() {
       )}
 
       {loading ? (
-        <ActivityIndicator accessibilityLabel="Henter kvitteringerne" />
+        <Ring label="Henter kvitteringerne" />
       ) : (
         receipts.length > 0 && (
           <View style={styles.section}>
@@ -283,7 +274,7 @@ function BudgetCard({
   );
 }
 
-function BudgetForm({
+export function BudgetForm({
   budget,
   payday,
   onSave,

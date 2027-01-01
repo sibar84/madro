@@ -61,6 +61,7 @@ export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 export const Veg = {
   light: {
     gulerod: '#C8742F',
+    gulerodLys: '#E39A5E',
     tomat: '#B9432C',
     kartoffel: '#E6C98E',
     laks: '#E09A82',
@@ -71,9 +72,11 @@ export const Veg = {
     brun: '#9A5426',
     plate: '#FBF8F2',
     plateRim: '#E2D6C5',
+    table: '#E4D6C2', // bordet under tallerkenen
   },
   dark: {
     gulerod: '#D9874A',
+    gulerodLys: '#EBA874',
     tomat: '#D0583F',
     kartoffel: '#D8BA80',
     laks: '#E8A892',
@@ -84,6 +87,7 @@ export const Veg = {
     brun: '#B0683A',
     plate: '#3A2C24',
     plateRim: '#4A392E',
+    table: '#2A1F19',
   },
 } as const;
 
@@ -95,9 +99,10 @@ export const Universe = {
   okonomi: 'sky',
 } as const satisfies Record<string, ThemeColor>;
 
+/** Bricolage Grotesque 700 indlæses i app/_layout.tsx med expo-font. */
 export const Fonts = Platform.select({
-  ios: { display: 'system-ui', body: 'system-ui' },
-  default: { display: 'normal', body: 'normal' },
+  ios: { display: 'BricolageGrotesque_700Bold', body: 'system-ui' },
+  default: { display: 'BricolageGrotesque_700Bold', body: 'normal' },
   web: { display: 'var(--font-display)', body: 'var(--font-body)' },
 });
 
@@ -134,5 +139,6 @@ export const Motion = {
   move: 420,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
+// På web ligger fanebjælken (ca. 84 px) oven på indholdet, så det sidste skal kunne rulles fri af den.
+export const BottomTabInset = Platform.select({ ios: 50, android: 80, web: 76 }) ?? 0;
 export const MaxContentWidth = 720;

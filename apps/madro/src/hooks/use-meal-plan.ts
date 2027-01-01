@@ -1,19 +1,37 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
+import { weeklyDinnerBudget } from '@/economy/budget';
+import { fetchReceipts, spendLines } from '@/lib/economy';
 import { errorText } from '@/lib/errors';
+import { fetchRatings } from '@/lib/household';
+import { fetchOffers } from '@/lib/offers';
 import {
+  agreeWeekPlan,
   fetchDishes,
   fetchPersons,
   fetchRecentDishIds,
   fetchWeekPlan,
   saveWeekPlan,
+  today,
   type CatalogDish,
   type FamilyMember,
   type WeekPlan,
 } from '@/lib/meal-plan';
-import { planWeek, swapDay, type PlanInput } from '@/planner/engine';
+import {
+  addDays,
+  chooseDish,
+  planCost,
+  planWeek,
+  swapDay,
+  swapOptions,
+  type Offer,
+  type PlanInput,
+  type Rating,
+  type SwapOption,
+} from '@/planner/engine';
 import { useHousehold } from '@/providers/household';
+import { useSession } from '@/providers/session';
 
 type MealPlanState = {
   persons: FamilyMember[];
@@ -22,20 +40,38 @@ type MealPlanState = {
   loading: boolean;
   saving: boolean;
   error: string | null;
-  /** Laver og gemmer en ny plan for ugen. */
+  /** Kroner til ugens aftensmad ud fra madbudgettet. Null uden budget. */
+  budget: number | null;
+  /** Tilbud, der gælder en dag i ugen. */
+  offers: Offer[];
+  /** Anslået pris for ugens aftensmad. Null uden plan. */
+  cost: number | null;
+  /** Laver og gemmer en ny plan for ugen. Den er et forslag, til familien siger ja. */
   makePlan: (busyDays: number[]) => Promise<void>;
-  /** Bytter retten på én dag og gemmer planen. */
+  /** Bytter retten på én dag til motorens næste forslag og gemmer planen. */
   swap: (date: string) => Promise<void>;
+  /** Forslag til en anden ret på én dag. round giver en ny runde. */
+  options: (date: string, round?: number) => SwapOption[];
+  /** Sætter en ret, familien selv har valgt, på én dag. Returnerer true, når den er gemt. */
+  choose: (date: string, dishId: string) => Promise<boolean>;
+  /** "Det gør vi": ugen er aftalt. */
+  agree: () => Promise<void>;
+  /** Lægger en tidligere plan tilbage (fortryd). */
+  restore: (previous: WeekPlan) => Promise<void>;
 };
 
 /** Ugens plan for husstanden. Hentes igen, hver gang skærmen kommer i fokus. */
 export function useMealPlan(weekStart: string): MealPlanState {
   const { household } = useHousehold();
   const householdId = household?.id;
+  const userId = useSession().session?.user.id;
   const [persons, setPersons] = useState<FamilyMember[]>([]);
   const [dishes, setDishes] = useState<Map<string, CatalogDish>>(new Map());
   const [plan, setPlan] = useState<WeekPlan | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
+  const [ratings, setRatings] = useState<Rating[]>([]);
+  const [budget, setBudget] = useState<number | null>(null);
+  const [offers, setOffers] = useState<Offer[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,13 +87,32 @@ export function useMealPlan(weekStart: string): MealPlanState {
         fetchDishes(),
         fetchWeekPlan(householdId, weekStart),
         fetchRecentDishIds(householdId, weekStart),
+        // Uden tomler laves planen stadig, så en fejl her stopper ikke resten.
+        fetchRatings(householdId).catch(() => []),
+        // Uden budget er kvitteringerne ligegyldige for planen. Fejler de, laves planen uden budget.
+        household?.food_budget == null ? Promise.resolve([]) : fetchReceipts(householdId).catch(() => null),
+        // Uden tilbud laves planen bare uden.
+        fetchOffers(weekStart, addDays(weekStart, 6)).catch(() => []),
       ])
-        .then(([p, d, w, r]) => {
+        .then(([p, d, w, r, t, receipts, o]) => {
           if (!current) return;
           setPersons(p);
           setDishes(new Map(d.map((dish) => [dish.id, dish])));
           setPlan(w);
           setRecent(r);
+          setRatings(t);
+          setOffers(o);
+          setBudget(
+            receipts === null
+              ? null
+              : weeklyDinnerBudget({
+                  budget: household?.food_budget ?? null,
+                  payday: household?.payday ?? 1,
+                  lines: spendLines(receipts),
+                  today: today(),
+                  weekStart,
+                }),
+          );
           setError(null);
         })
         .catch((e) => current && setError(errorText(e)))
@@ -65,7 +120,7 @@ export function useMealPlan(weekStart: string): MealPlanState {
       return () => {
         current = false;
       };
-    }, [householdId, weekStart]),
+    }, [householdId, weekStart, household?.food_budget, household?.payday]),
   );
 
   const input = useCallback(
@@ -75,23 +130,28 @@ export function useMealPlan(weekStart: string): MealPlanState {
       persons,
       busyDays,
       recentDishIds: recent,
+      ratings,
+      weeklyBudget: budget,
+      offers,
       seed,
     }),
-    [weekStart, dishes, persons, recent],
+    [weekStart, dishes, persons, recent, ratings, budget, offers],
   );
 
   const save = useCallback(
-    async (next: WeekPlan) => {
-      if (!householdId) return;
+    async (next: WeekPlan, proposal: boolean): Promise<boolean> => {
+      if (!householdId) return false;
       const previous = plan;
       setPlan(next);
       setSaving(true);
       setError(null);
       try {
-        await saveWeekPlan(householdId, next);
+        await saveWeekPlan(householdId, next, proposal);
+        return true;
       } catch (e) {
         setPlan(previous);
         setError(errorText(e));
+        return false;
       } finally {
         setSaving(false);
       }
@@ -103,7 +163,17 @@ export function useMealPlan(weekStart: string): MealPlanState {
     async (busyDays: number[]) => {
       // Første plan for en uge er altid den samme. En ny plan for samme uge giver nye forslag.
       const seed = plan ? `${householdId}|${weekStart}|${Date.now()}` : `${householdId}|${weekStart}`;
-      await save({ weekStart, busyDays, days: planWeek(input(busyDays, seed)) });
+      // Dage, der er gået, ændres ikke af en ny plan. Det, I har spist, er spist.
+      const date = today();
+      // Retterne fra de dage, der bliver, må ikke komme igen senere på ugen.
+      const kept = plan ? plan.days.filter((d) => d.date < date && d.dishId).map((d) => d.dishId!) : [];
+      const base = input(busyDays, seed);
+      const fresh = planWeek({
+        ...base,
+        recentDishIds: [...(base.recentDishIds ?? []), ...kept],
+      });
+      const days = plan ? fresh.map((d, i) => (d.date < date ? plan.days[i] : d)) : fresh;
+      await save({ weekStart, busyDays, days, agreedAt: null, agreedBy: null }, true);
     },
     [householdId, weekStart, plan, input, save],
   );
@@ -113,10 +183,87 @@ export function useMealPlan(weekStart: string): MealPlanState {
       if (!plan) return;
       swaps.current += 1;
       const seed = `${householdId}|${weekStart}|${Date.now()}`;
-      await save({ ...plan, days: swapDay(input(plan.busyDays, seed), plan.days, date, swaps.current) });
+      await save(
+        {
+          ...plan,
+          days: swapDay(input(plan.busyDays, seed), plan.days, date, swaps.current),
+        },
+        false,
+      );
     },
     [householdId, weekStart, plan, input, save],
   );
 
-  return { persons, dishes, plan, loading, saving, error, makePlan, swap };
+  // Forslagene er de samme, hver gang skærmen åbnes for samme dag og runde.
+  const options = useCallback(
+    (date: string, round = 0) =>
+      plan ? swapOptions(input(plan.busyDays, `${householdId}|${weekStart}`), plan.days, date, 3, round) : [],
+    [householdId, weekStart, plan, input],
+  );
+
+  const choose = useCallback(
+    async (date: string, dishId: string) => {
+      if (!plan) return false;
+      const days = chooseDish(input(plan.busyDays, weekStart), plan.days, date, dishId);
+      return save({ ...plan, days }, false);
+    },
+    [weekStart, plan, input, save],
+  );
+
+  const agree = useCallback(async () => {
+    if (!householdId || !plan) return;
+    const previous = plan;
+    setPlan({
+      ...plan,
+      agreedAt: new Date().toISOString(),
+      agreedBy: userId ?? null,
+    });
+    setSaving(true);
+    setError(null);
+    try {
+      await agreeWeekPlan(householdId, weekStart);
+    } catch (e) {
+      setPlan(previous);
+      setError(errorText(e));
+    } finally {
+      setSaving(false);
+    }
+  }, [householdId, userId, weekStart, plan]);
+
+  /** Lægger en tidligere plan tilbage, fx efter fortryd. En aftalt uge aftales igen. */
+  const restore = useCallback(
+    async (previous: WeekPlan) => {
+      if (!householdId) return;
+      const ok = await save({ ...previous, agreedAt: null, agreedBy: null }, true);
+      if (ok && previous.agreedAt) {
+        try {
+          await agreeWeekPlan(householdId, weekStart);
+          setPlan(previous);
+        } catch (e) {
+          setError(errorText(e));
+        }
+      }
+    },
+    [householdId, weekStart, save],
+  );
+
+  const cost = plan && dishes.size > 0 ? planCost(input(plan.busyDays, ''), plan.days).total : null;
+
+  return {
+    persons,
+    dishes,
+    plan,
+    loading,
+    saving,
+    error,
+    budget,
+    offers,
+    cost,
+    makePlan,
+    swap,
+    options,
+    choose,
+    agree,
+    restore,
+  };
 }

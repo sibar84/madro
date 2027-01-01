@@ -5,7 +5,23 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
-import { cannotEat, dislikes, planWeek, swapDay, type Dish, type Person, type PlanInput } from './engine.ts';
+import {
+  cannotEat,
+  chooseDish,
+  dishFit,
+  dislikes,
+  estimateCost,
+  offersFor,
+  planCost,
+  planWeek,
+  portionPrice,
+  swapDay,
+  swapOptions,
+  type Dish,
+  type Offer,
+  type Person,
+  type PlanInput,
+} from './engine.ts';
 
 const catalog: Dish[] = JSON.parse(
   readFileSync(new URL('../../../../supabase/catalog/startkatalog.json', import.meta.url), 'utf8'),
@@ -212,5 +228,258 @@ describe('byt ret', () => {
   test('respekterer stadig hensyn', () => {
     const swapped = swapDay(input, plan, '2026-10-30');
     assert.ok(!dislikes(toddlerFamily[0], dish(swapped[4].dishId)));
+  });
+});
+
+describe('vælg selv ved byt', () => {
+  const input = base({ busyDays: [2, 4] });
+  const plan = planWeek(input);
+
+  test('giver tre forskellige forslag, som ikke er i ugen og passer til alle', () => {
+    const options = swapOptions(input, plan, '2026-10-27');
+    assert.equal(options.length, 3);
+    assert.equal(new Set(options.map((o) => o.dishId)).size, 3);
+    for (const o of options) {
+      assert.ok(!plan.some((d) => d.dishId === o.dishId), 'ikke i ugen');
+      assert.equal(dish(o.dishId).effort, 'hurtig', 'tirsdag er travl');
+      assert.ok(!toddlerFamily.some((p) => cannotEat(p, dish(o.dishId)) || dislikes(p, dish(o.dishId))));
+    }
+  });
+
+  test('det første forslag er det samme som et tilfældigt byt', () => {
+    const [first] = swapOptions(input, plan, '2026-10-28', 3, 1);
+    assert.equal(swapDay(input, plan, '2026-10-28', 1)[2].dishId, first.dishId);
+  });
+
+  test('en ny runde giver andre forslag', () => {
+    const a = swapOptions(input, plan, '2026-10-28', 3, 0).map((o) => o.dishId);
+    const b = swapOptions(input, plan, '2026-10-28', 3, 7).map((o) => o.dishId);
+    assert.notDeepEqual(a, b);
+  });
+
+  test('ingen forslag på en dag, hvor ingen spiser hjemme', () => {
+    const away = base({ persons: shareFamily.map((p) => ({ ...p, away_days: [1] })) });
+    assert.deepEqual(swapOptions(away, planWeek(away), OCTOBER), []);
+  });
+
+  test('en valgt ret sættes på dagen, og resten af ugen står', () => {
+    const own = catalog.find((d) => !plan.some((p) => p.dishId === d.id))!;
+    const chosen = chooseDish(input, plan, '2026-10-29', own.id);
+    assert.equal(chosen[3].dishId, own.id);
+    assert.deepEqual(chosen[3].eaters, plan[3].eaters);
+    assert.deepEqual(chosen.filter((_, i) => i !== 3), plan.filter((_, i) => i !== 3));
+  });
+
+  test('en ukendt ret ændrer ikke planen', () => {
+    assert.deepEqual(chooseDish(input, plan, '2026-10-29', 'findes-ikke'), plan);
+  });
+
+  test('dishFit skelner mellem allergi og smag', () => {
+    const salmon = catalog.find((d) => d.protein_tags.includes('laks') && d.allergens.includes('fisk'))!;
+    const fit = dishFit(salmon, [person('Far', { dislikes: ['laks'] }), person('Barn', { allergies: ['fisk'] }), person('Mor')]);
+    assert.deepEqual(fit.allergic.map((p) => p.id), ['Barn']);
+    assert.deepEqual(fit.disliked.map((p) => p.id), ['Far']);
+  });
+});
+
+describe('tommel op og ned', () => {
+  const plan = planWeek(base({}));
+  const first = plan[0].dishId!;
+
+  test('en tommel ned fra en ved bordet holder retten ude af næste uge', () => {
+    const next = planWeek(base({ seed: 'naeste', ratings: [{ dishId: first, personId: 'Mor', rating: -1 }] }));
+    assert.ok(!next.some((d) => d.dishId === first));
+  });
+
+  test('en tommel op giver begrundelsen "kunne lide"', () => {
+    const ratings = plan.filter((d) => d.dishId).map((d) => ({ dishId: d.dishId!, personId: 'Storebror', rating: 1 as const }));
+    const again = planWeek(base({ ratings }));
+    const liked = again.filter((d) => d.reasons.includes('kunne_lide'));
+    assert.ok(liked.length > 0);
+    for (const d of liked) assert.ok(ratings.some((r) => r.dishId === d.dishId));
+  });
+
+  test('tomler fra en, der ikke spiser med den dag, tæller ikke', () => {
+    const input = base({ persons: shareFamily, ratings: [] });
+    const p = planWeek(input);
+    // Barnet er væk mandag. Barnets tommel ned for mandagens ret flytter den ikke.
+    const monday = p[0].dishId!;
+    const rated = planWeek({ ...input, ratings: [{ dishId: monday, personId: 'Barn', rating: -1 }] });
+    assert.equal(rated[0].dishId, monday);
+  });
+});
+
+describe('pris', () => {
+  const byName = (name: string) => {
+    const found = catalog.find((d) => d.name.startsWith(name));
+    if (!found) throw new Error(name);
+    return found;
+  };
+
+  test('hakket oksekød regnes som hakket kød, ikke som bøf', () => {
+    const lasagne = byName('Lasagne');
+    assert.deepEqual(lasagne.protein_tags, ['okse']);
+    assert.equal(portionPrice(lasagne), portionPrice(byName('Pasta med kødsovs')));
+    assert.ok(portionPrice(lasagne) < portionPrice({ ...lasagne, ingredients: ['Oksebøf'] }));
+  });
+
+  test('børn spiser mindre portioner end voksne', () => {
+    const d = byName('Boller i karry');
+    const adults = estimateCost(d, [person('A'), person('B')], '2026-10-26');
+    assert.ok(estimateCost(d, toddlerFamily, '2026-10-26') < 2 * adults);
+    assert.ok(estimateCost(d, toddlerFamily, '2026-10-26') > adults);
+  });
+
+  test('ugens pris er summen af dagene, og tomme dage koster intet', () => {
+    const input = base({ persons: shareFamily });
+    const plan = planWeek(input);
+    const cost = planCost(input, plan);
+    assert.equal(cost.days.length, 7);
+    assert.equal(cost.total, cost.days.reduce((a, b) => a + b, 0));
+    const empty = base({ persons: [person('Ude', { away_days: [1, 2, 3, 4, 5, 6, 7] })] });
+    assert.equal(planCost(empty, planWeek(empty)).total, 0);
+  });
+});
+
+describe('budget', () => {
+  const free = base({ busyDays: [2, 4] });
+  const freePlan = planWeek(free);
+  const freeCost = planCost(free, freePlan).total;
+
+  test('et rummeligt budget ændrer ikke planen', () => {
+    assert.deepEqual(planWeek({ ...free, weeklyBudget: freeCost * 3 }), freePlan);
+  });
+
+  for (const share of [0.9, 0.8, 0.7]) {
+    test(`planen holder et budget på ${Math.round(share * 100)} % af den frie plan`, () => {
+      const input = { ...free, weeklyBudget: Math.round(freeCost * share) };
+      const plan = planWeek(input);
+      assert.ok(planCost(input, plan).total <= input.weeklyBudget, `${planCost(input, plan).total} > ${input.weeklyBudget}`);
+    });
+  }
+
+  test('et stramt budget bryder ikke de faste regler', () => {
+    const input = { ...free, persons: [...allergyFamily, person('Far', { dislikes: ['laks'] })], weeklyBudget: 300 };
+    const plan = planWeek(input);
+    assert.equal(new Set(plan.map((d) => d.dishId)).size, 7);
+    for (const day of plan) {
+      const d = dish(day.dishId);
+      for (const p of input.persons) assert.ok(!cannotEat(p, d) && !dislikes(p, d), `${day.date} ${p.display_name}`);
+      if (day.weekday === 2 || day.weekday === 4) assert.notEqual(d.effort, 'lang', day.date);
+      if (day.reasons.includes('travl_dag')) assert.equal(d.effort, 'hurtig', day.date);
+    }
+  });
+
+  test('et umuligt budget giver stadig en hel uge, så billig som muligt', () => {
+    const input = { ...free, weeklyBudget: 0 };
+    const plan = planWeek(input);
+    assert.equal(plan.filter((d) => d.dishId).length, 7);
+    assert.ok(planCost(input, plan).total < freeCost);
+  });
+
+  test('når budgettet ændrer en ret, står det i begrundelsen', () => {
+    const input = { ...free, weeklyBudget: Math.round(freeCost * 0.7) };
+    const plan = planWeek(input);
+    assert.ok(plan.some((d) => d.reasons[0] === 'billig'));
+    assert.ok(freePlan.every((d) => !d.reasons.includes('billig')));
+    for (const day of plan) assert.ok(day.reasons.length <= 3, day.date);
+  });
+
+  test('byt ret holder ugen inden for budgettet', () => {
+    const input = { ...free, weeklyBudget: Math.round(freeCost * 0.85) };
+    let plan = planWeek(input);
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      plan = swapDay(input, plan, '2026-10-31', attempt);
+      assert.ok(planCost(input, plan).total <= input.weeklyBudget, `byt ${attempt}`);
+    }
+  });
+
+  test('samme input og budget giver samme plan', () => {
+    const input = { ...free, weeklyBudget: 450 };
+    assert.deepEqual(planWeek(input), planWeek(input));
+  });
+});
+
+describe('tilbud', () => {
+  const byName = (name: string) => {
+    const found = catalog.find((d) => d.name.startsWith(name));
+    if (!found) throw new Error(name);
+    return found;
+  };
+  const offer = (product: string, overrides: Partial<Offer> = {}): Offer => ({
+    id: product,
+    store: 'Netto',
+    product,
+    price: 35,
+    normal_price: 50,
+    valid_from: '2026-10-26',
+    valid_to: '2026-11-01',
+    ...overrides,
+  });
+
+  test('skiltets tekst passer til rettens ingrediens', () => {
+    const lasagne = byName('Lasagne');
+    assert.equal(offersFor(lasagne, [offer('Hakket oksekød 8-12 %')], '2026-10-27')[0]?.ingredient, 'Hakket oksekød');
+    assert.equal(offersFor(byName('Kylling i karry'), [offer('Kyllingebryst 900 g')], '2026-10-27').length > 0, true);
+    assert.equal(offersFor(lasagne, [offer('Kyllingebryst 900 g')], '2026-10-27').length, 0);
+  });
+
+  test('tilbuddet gælder kun i sin periode', () => {
+    const lasagne = byName('Lasagne');
+    const o = [offer('Hakket oksekød', { valid_from: '2026-10-28', valid_to: '2026-10-29' })];
+    assert.equal(offersFor(lasagne, o, '2026-10-27').length, 0);
+    assert.equal(offersFor(lasagne, o, '2026-10-28').length, 1);
+    assert.equal(offersFor(lasagne, o, '2026-10-29').length, 1);
+    assert.equal(offersFor(lasagne, o, '2026-10-30').length, 0);
+  });
+
+  test('tilbud på hovedvaren sparer mere end tilbud på tilbehøret, og aldrig mere end 40 %', () => {
+    const lasagne = byName('Lasagne');
+    const full = estimateCost(lasagne, toddlerFamily, '2026-10-27');
+    const main = estimateCost(lasagne, toddlerFamily, '2026-10-27', [offer('Hakket oksekød')]);
+    const side = estimateCost(lasagne, toddlerFamily, '2026-10-27', [offer('Revet ost')]);
+    assert.ok(main < side && side < full, `${main} ${side} ${full}`);
+    const all = ['Hakket oksekød', 'Lasagneplader', 'Bechamel', 'Tomat', 'Ost'].map((p) => offer(p, { price: 1, normal_price: 100 }));
+    assert.ok(estimateCost(lasagne, toddlerFamily, '2026-10-27', all) >= Math.round(full * 0.6) - 1);
+  });
+
+  test('uden normalpris regnes med en typisk rabat', () => {
+    const lasagne = byName('Lasagne');
+    const known = estimateCost(lasagne, toddlerFamily, '2026-10-27', [offer('Hakket oksekød', { price: 75, normal_price: 100 })]);
+    const unknown = estimateCost(lasagne, toddlerFamily, '2026-10-27', [offer('Hakket oksekød', { normal_price: null })]);
+    assert.equal(unknown, known);
+  });
+
+  const input = base({ busyDays: [2, 4] });
+  const plain = planWeek(input);
+  const offers = [offer('Kyllingebryst 900 g', { store: 'Føtex' }), offer('Hakket oksekød 8-12 %')];
+  const withOffers = planWeek({ ...input, offers });
+
+  test('retter med tilbud vælges oftere', () => {
+    const count = (plan: typeof plain) => plan.filter((d) => offersFor(dish(d.dishId), offers, d.date).length > 0).length;
+    assert.ok(count(withOffers) > count(plain), `${count(withOffers)} <= ${count(plain)}`);
+  });
+
+  test('tilbud står først i begrundelsen, og kun når retten bruger tilbuddet', () => {
+    for (const day of withOffers) {
+      const uses = offersFor(dish(day.dishId), offers, day.date).length > 0;
+      assert.equal(day.reasons[0] === 'tilbud', uses, day.date);
+      assert.ok(day.reasons.length <= 3, day.date);
+    }
+    assert.ok(plain.every((d) => !d.reasons.includes('tilbud')));
+  });
+
+  test('tilbud bryder ikke de faste regler', () => {
+    const plan = planWeek({ ...input, persons: allergyFamily, offers: [offer('Peanuts'), ...offers] });
+    for (const day of plan) for (const p of allergyFamily) assert.ok(!cannotEat(p, dish(day.dishId)), day.date);
+    for (const day of withOffers.filter((d) => d.weekday === 2 || d.weekday === 4)) {
+      assert.notEqual(dish(day.dishId).effort, 'lang', day.date);
+    }
+  });
+
+  test('tilbud gør ugen billigere og hjælper budgettet', () => {
+    assert.ok(planCost({ ...input, offers }, withOffers).total < planCost(input, plain).total);
+    const tight = { ...input, offers, weeklyBudget: Math.round(planCost(input, plain).total * 0.75) };
+    assert.ok(planCost(tight, planWeek(tight)).total <= tight.weeklyBudget);
   });
 });
