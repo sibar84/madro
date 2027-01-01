@@ -6,6 +6,7 @@ import { Ring } from '@/components/brand/ring';
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { ListGroup, ListRow } from '@/components/list-row';
+import { QrCode } from '@/components/qr-code';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -15,7 +16,7 @@ import { ageText, allergyText, daysText } from '@/household/people';
 import { useTheme } from '@/hooks/use-theme';
 import { clock, shortTime } from '@/kitchen/timing';
 import { errorText } from '@/lib/errors';
-import { shareInvitation } from '@/lib/household';
+import { createInvitationLink, shareInvitation } from '@/lib/household';
 import { fetchPersons, type FamilyMember } from '@/lib/meal-plan';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
@@ -31,7 +32,8 @@ export function Household() {
   const [persons, setPersons] = useState<FamilyMember[] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [inviting, setInviting] = useState(false);
+  const [inviting, setInviting] = useState<'share' | 'qr' | null>(null);
+  const [qrLink, setQrLink] = useState<string | null>(null);
   const adult = household?.role === 'owner' || household?.role === 'adult';
   const year = new Date().getFullYear();
 
@@ -44,16 +46,19 @@ export function Household() {
   }, [household]);
   useFocusEffect(load);
 
-  async function invite() {
+  // Begge veje laver en ny invitation. QR-koden er til, når den anden voksne står ved siden af.
+  async function invite(how: 'share' | 'qr') {
     if (!household) return;
-    setInviting(true);
+    setInviting(how);
     setError(null);
     try {
-      await shareInvitation(household.id, household.name);
+      const link = await createInvitationLink(household.id);
+      if (how === 'qr') setQrLink(link);
+      else await shareInvitation(household.name, link);
     } catch (e) {
       setError(errorText(e));
     } finally {
-      setInviting(false);
+      setInviting(null);
     }
   }
 
@@ -107,12 +112,27 @@ export function Household() {
           {adult && (
             <ListGroup>
               <ListRow
-                title={inviting ? 'Laver invitationen …' : 'Invitér en voksen'}
+                title={inviting === 'share' ? 'Laver invitationen …' : 'Invitér en voksen'}
                 value="Den anden voksne får sin egen konto og ser den samme plan"
-                onPress={inviting ? undefined : invite}
+                onPress={inviting ? undefined : () => invite('share')}
                 leading={<Icon name="plus" size={22} />}
               />
+              <ListRow
+                title={inviting === 'qr' ? 'Laver QR-koden …' : 'Vis en QR-kode'}
+                value="Den anden voksne scanner den med sin telefon"
+                onPress={inviting ? undefined : () => invite('qr')}
+              />
             </ListGroup>
+          )}
+
+          {adult && qrLink && (
+            <View style={styles.qr}>
+              <QrCode value={qrLink} label="QR-kode med invitationen til husstanden" />
+              <ThemedText type="sub" themeColor="textSecondary" style={styles.qrText}>
+                Scan med kameraet på den anden voksnes telefon. Koden virker i 7 dage.
+              </ThemedText>
+              <Button title="Skjul QR-koden" variant="secondary" onPress={() => setQrLink(null)} />
+            </View>
           )}
         </>
       )}
@@ -246,6 +266,14 @@ function capital(text: string): string {
 }
 
 const styles = StyleSheet.create({
+  qr: {
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  qrText: {
+    textAlign: 'center',
+    maxWidth: 320,
+  },
   // Rækken må gå ud til skærmkanten og rulles, så en stor familie ikke bryder i to linjer.
   peopleScroll: {
     marginHorizontal: -Spacing.four,

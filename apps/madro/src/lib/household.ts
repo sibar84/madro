@@ -30,12 +30,17 @@ export async function removePerson(id: string): Promise<void> {
   if (error) throw error;
 }
 
-/** Laver en invitation og åbner telefonens del-ark med den. */
-export async function shareInvitation(householdId: string, householdName: string): Promise<void> {
+/** Laver en ny invitation og giver linket til den. Linket virker i 7 dage. */
+export async function createInvitationLink(householdId: string): Promise<string> {
   const { data, error } = await supabase.rpc('create_invitation', { p_household: householdId });
   if (error) throw error;
+  return invitationLink(data);
+}
+
+/** Åbner telefonens del-ark med en invitation. */
+export async function shareInvitation(householdName: string, link: string): Promise<void> {
   await Share.share({
-    message: `Kom med i ${householdName} på Madro. Åbn linket, eller kopiér hele beskeden ind i Madro under "Jeg har en invitation".\n\n${invitationLink(data)}`,
+    message: `Kom med i ${householdName} på Madro. Åbn linket, eller kopiér hele beskeden ind i Madro under "Jeg har en invitation".\n\n${link}`,
   });
 }
 
