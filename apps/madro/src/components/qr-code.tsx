@@ -3,6 +3,8 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
+import { Colors } from '@/constants/theme';
+
 /**
  * En QR-kode tegnet som én sti. Altid mørke moduler på lys bund, også i mørk
  * tilstand, så telefonernes kamera kan læse den.
@@ -25,8 +27,8 @@ export function QrCode({ value, size = 220, label }: { value: string; size?: num
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox={`${-quiet} ${-quiet} ${box} ${box}`}>
-        <Rect x={-quiet} y={-quiet} width={box} height={box} rx={2} fill="#FBF8F2" />
-        <Path d={path} fill="#2B1D17" />
+        <Rect x={-quiet} y={-quiet} width={box} height={box} rx={2} fill={Colors.light.card} />
+        <Path d={path} fill={Colors.light.text} />
       </Svg>
     </View>
   );
