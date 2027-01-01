@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
@@ -225,6 +225,8 @@ function BudgetCard({
   onEdit?: () => void;
 }) {
   const theme = useTheme();
+  // På 320 pt er der ikke plads til ringen og "5.400 kr." i stor skrift side om side.
+  const narrow = useWindowDimensions().width < 380;
   const left = budget === null ? null : budget - spent;
   const max = Math.max(1, ...weeks.map((w) => w.amount));
   const daysLeft = Math.max(1, Math.round((Date.parse(`${period.end}T12:00:00Z`) - Date.parse(`${date}T12:00:00Z`)) / 86_400_000) + 1);
@@ -239,12 +241,12 @@ function BudgetCard({
           <View style={styles.budgetRow}>
             <ProgressRing
               value={spent / budget}
-              size={112}
-              stroke={12}
+              size={narrow ? 76 : 112}
+              stroke={narrow ? 9 : 12}
               label={`${Math.round((spent / budget) * 100)} procent af madbudgettet er brugt`}
             />
             <View style={styles.grow}>
-              <ThemedText type="large" themeColor={left < 0 ? 'bad' : 'text'}>
+              <ThemedText type={narrow ? 'title' : 'large'} themeColor={left < 0 ? 'bad' : 'text'}>
                 {kroner(Math.abs(left))}
               </ThemedText>
               <ThemedText themeColor="textSecondary">
@@ -446,7 +448,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   weekLabel: {
-    width: 120,
+    width: 104,
   },
   weekBar: {
     flex: 1,
@@ -455,7 +457,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   weekAmount: {
-    width: 72,
+    width: 64,
     textAlign: 'right',
     fontVariant: ['tabular-nums'],
   },

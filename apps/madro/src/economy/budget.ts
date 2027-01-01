@@ -108,9 +108,9 @@ export function shortDate(date: string): string {
   return `${d}. ${months[m - 1]}`;
 }
 
-/** "1.234 kr." */
+/** "1.234 kr." med hårdt mellemrum, så beløbet aldrig deles fra "kr." ved linjeskift. */
 export function kroner(amount: number): string {
   const rounded = Math.round(amount);
   const sign = rounded < 0 ? '-' : '';
-  return `${sign}${String(Math.abs(rounded)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} kr.`;
+  return `${sign}${String(Math.abs(rounded)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}\u00a0kr.`;
 }

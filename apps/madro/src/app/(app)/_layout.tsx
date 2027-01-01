@@ -1,10 +1,11 @@
 import { Redirect, Stack, usePathname } from 'expo-router';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton } from '@/components/back-button';
+import { Ring } from '@/components/brand/ring';
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -38,7 +39,7 @@ export default function AppLayout() {
 function HouseholdNavigator() {
   const { household, loading, error } = useHousehold();
   const pathname = usePathname();
-  if (loading) return null;
+  if (loading) return <HouseholdLoading />;
   // Kunne husstanden ikke hentes, ved vi ikke, om brugeren har en. Så vises
   // fejlen i stedet for opstarten, så ingen opretter en husstand mere ved en fejl.
   if (error && !household) return <HouseholdError message={error} />;
@@ -73,6 +74,19 @@ function HouseholdNavigator() {
   );
 }
 
+/**
+ * Uden net prøver Supabase igen et par gange, før fejlen kommer, så hentningen kan tage sekunder.
+ * Ringen vises først efter et halvt sekund, så en hurtig start ikke blinker.
+ */
+function HouseholdLoading() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setShow(true), 500);
+    return () => clearTimeout(t);
+  }, []);
+  return <ThemedView style={[styles.fill, styles.center]}>{show && <Ring label="Henter jeres husstand" />}</ThemedView>;
+}
+
 function HouseholdError({ message }: { message: string }) {
   const { refresh } = useHousehold();
   const [trying, setTrying] = useState(false);
@@ -90,7 +104,7 @@ function HouseholdError({ message }: { message: string }) {
           Madro kunne ikke hente jeres husstand
         </ThemedText>
         <ThemedText themeColor="textSecondary">{message}</ThemedText>
-        <ThemedText themeColor="textSecondary">Jeres plan og liste er ikke væk. Prøv igen om lidt.</ThemedText>
+        <ThemedText themeColor="textSecondary">Jeres plan og liste er ikke væk.</ThemedText>
         <Button title="Prøv igen" onPress={retry} loading={trying} />
       </SafeAreaView>
     </ThemedView>
@@ -100,6 +114,10 @@ function HouseholdError({ message }: { message: string }) {
 const styles = StyleSheet.create({
   fill: {
     flex: 1,
+  },
+  center: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   content: {
     flex: 1,

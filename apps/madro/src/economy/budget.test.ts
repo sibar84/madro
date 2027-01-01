@@ -95,7 +95,7 @@ describe('beløb, man taster ind', () => {
 describe('tekster', () => {
   test('datoer og beløb skrives på dansk', () => {
     assert.equal(shortDate('2026-10-25'), '25. okt.');
-    assert.equal(kroner(4500), '4.500 kr.');
-    assert.equal(kroner(-1234.6), '-1.235 kr.');
+    assert.equal(kroner(4500), '4.500\u00a0kr.');
+    assert.equal(kroner(-1234.6), '-1.235\u00a0kr.');
   });
 });

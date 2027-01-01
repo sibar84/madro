@@ -1,5 +1,5 @@
 import * as WebBrowser from 'expo-web-browser';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { DaySlice, Plate, PlateBand } from '@/components/brand/snit';
 import { Button } from '@/components/button';
@@ -79,6 +79,9 @@ export function MealDay({
   art,
 }: MealDayProps) {
   const theme = useTheme();
+  // På smalle telefoner (320 pt) giver en mindre tallerken retten plads til at stå på få linjer.
+  const { width } = useWindowDimensions();
+  const plateSize = width < 380 ? 72 : 112;
   const { eaters, missing, reasons, allergy } = dayFacts(day, dish, persons, offers);
   const title = dish?.name ?? (day.dishId ? 'Retten findes ikke længere' : 'Ingen aftensmad');
 
@@ -93,7 +96,7 @@ export function MealDay({
       )}
       {art === 'plate' ? (
         <View style={styles.plateRow}>
-          {dish && <Plate dish={dish.name} size={112} />}
+          {dish && <Plate dish={dish.name} size={plateSize} />}
           <View style={styles.plateText}>
             <ThemedText type="cap" themeColor={highlight ? 'text' : 'textSecondary'}>
               {label}
