@@ -1,5 +1,5 @@
 import { Tabs, TabList, TabTrigger, TabSlot, type TabTriggerSlotProps, type TabListProps } from 'expo-router/ui';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -36,6 +36,8 @@ export default function AppTabs() {
 // forbeholdt skærmens ene hovedknap.
 function TabButton({ children, isFocused, marker, ref: _ref, ...props }: TabTriggerSlotProps & { marker?: ThemeColor }) {
   const theme = useTheme();
+  // På en smal telefon (320 px) bliver fanenavnene mindre, så "I dag" og "Økonomi" kan stå på én linje.
+  const narrow = useWindowDimensions().width < 360;
   return (
     <Pressable
       {...props}
@@ -46,7 +48,11 @@ function TabButton({ children, isFocused, marker, ref: _ref, ...props }: TabTrig
           style={[styles.dot, { backgroundColor: isFocused && marker ? theme[marker] : 'transparent' }]}
           aria-hidden
         />
-        <ThemedText type="sub" themeColor={isFocused ? 'text' : 'textSecondary'} style={isFocused && styles.focused}>
+        <ThemedText
+          type={narrow ? 'foot' : 'sub'}
+          numberOfLines={1}
+          themeColor={isFocused ? 'text' : 'textSecondary'}
+          style={isFocused && styles.focused}>
           {children}
         </ThemedText>
       </ThemedView>

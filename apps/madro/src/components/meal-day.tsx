@@ -1,7 +1,7 @@
 import * as WebBrowser from 'expo-web-browser';
 import { StyleSheet, View } from 'react-native';
 
-import { DaySlice, PlateBand } from '@/components/brand/snit';
+import { DaySlice, Plate, PlateBand } from '@/components/brand/snit';
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -25,8 +25,11 @@ type MealDayProps = {
   highlight?: boolean;
   /** En dag, der er gået: dæmpet og uden knapper. */
   past?: boolean;
-  /** band = tallerken i toppen af kortet (aftenens ret), slice = dagens snit ved datoen (ugen). */
-  art?: 'band' | 'slice';
+  /**
+   * band = tallerken i toppen af kortet, slice = dagens snit ved datoen,
+   * plate = tallerken ved siden af retten (den valgte dag i ugen).
+   */
+  art?: 'band' | 'slice' | 'plate';
 };
 
 /**
@@ -51,6 +54,16 @@ function allergyLine(dish: CatalogDish, eaters: FamilyMember[]) {
   };
 }
 
+/** Hvem der spiser med, hvorfor retten er valgt, og om den passer til allergierne. */
+export function dayFacts(day: PlannedDay, dish: CatalogDish | undefined, persons: FamilyMember[], offers: Offer[] = []) {
+  const eaters = persons.filter((p) => day.eaters.includes(p.id));
+  const missing = persons.filter((p) => !day.eaters.includes(p.id));
+  const deal = dish ? offersFor(dish, offers, day.date)[0] : undefined;
+  const reasons = day.reasons.map((r) => reasonText(r, eaters, deal)).filter(Boolean);
+  const allergy = dish ? allergyLine(dish, eaters) : null;
+  return { eaters, missing, reasons, allergy };
+}
+
 /** Én dags aftensmad med begrundelser, hvem der spiser med, og knapper til at bytte og se opskriften. */
 export function MealDay({
   label,
@@ -65,11 +78,8 @@ export function MealDay({
   art,
 }: MealDayProps) {
   const theme = useTheme();
-  const eaters = persons.filter((p) => day.eaters.includes(p.id));
-  const missing = persons.filter((p) => !day.eaters.includes(p.id));
-  const deal = dish ? offersFor(dish, offers, day.date)[0] : undefined;
-  const reasons = day.reasons.map((r) => reasonText(r, eaters, deal)).filter(Boolean);
-  const allergy = dish ? allergyLine(dish, eaters) : null;
+  const { eaters, missing, reasons, allergy } = dayFacts(day, dish, persons, offers);
+  const title = dish?.name ?? (day.dishId ? 'Retten findes ikke længere' : 'Ingen aftensmad');
 
   return (
     <ThemedView
@@ -80,15 +90,27 @@ export function MealDay({
           <PlateBand dish={dish.name} />
         </View>
       )}
-      <View style={styles.labelRow}>
-        {art === 'slice' && dish && <DaySlice dish={dish.name} size={32} today={highlight} />}
-        <ThemedText type="cap" themeColor={highlight ? 'text' : 'textSecondary'}>
-          {label}
-        </ThemedText>
-      </View>
-      <ThemedText type="title">
-        {dish?.name ?? (day.dishId ? 'Retten findes ikke længere' : 'Ingen aftensmad')}
-      </ThemedText>
+      {art === 'plate' ? (
+        <View style={styles.plateRow}>
+          {dish && <Plate dish={dish.name} size={112} />}
+          <View style={styles.plateText}>
+            <ThemedText type="cap" themeColor={highlight ? 'text' : 'textSecondary'}>
+              {label}
+            </ThemedText>
+            <ThemedText type="title">{title}</ThemedText>
+          </View>
+        </View>
+      ) : (
+        <>
+          <View style={styles.labelRow}>
+            {art === 'slice' && dish && <DaySlice dish={dish.name} size={32} today={highlight} />}
+            <ThemedText type="cap" themeColor={highlight ? 'text' : 'textSecondary'}>
+              {label}
+            </ThemedText>
+          </View>
+          <ThemedText type="title">{title}</ThemedText>
+        </>
+      )}
 
       {reasons.length > 0 && (
         <ThemedText type="sub" themeColor="textSecondary">
@@ -144,6 +166,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
+  },
+  plateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  plateText: {
+    flex: 1,
+    gap: Spacing.one,
   },
   past: {
     opacity: 0.6,
