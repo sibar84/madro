@@ -44,6 +44,9 @@ declare
   v_heir uuid;
   v_deleted uuid[] := '{}';
 begin
+  -- Et kalenderlink er personligt: det går med kontoen, også når husstanden bliver.
+  delete from public.calendar_links where created_by = p_user;
+
   for v_membership in
     select household_id, role from public.memberships where user_id = p_user for update
   loop

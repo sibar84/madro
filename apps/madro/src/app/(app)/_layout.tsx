@@ -38,7 +38,10 @@ function HouseholdNavigator() {
           name="byt-ret"
           options={{ headerShown: true, presentation: 'modal', title: 'Byt ret', headerBackTitle: 'Tilbage' }}
         />
+        <Stack.Screen name="familie" options={{ headerShown: true, title: 'Hvem er I?', headerBackTitle: 'Tilbage' }} />
+        <Stack.Screen name="lav-mad" options={{ headerShown: true, title: 'Lav mad', headerBackTitle: 'Tilbage' }} />
         <Stack.Screen name="feedback" options={{ headerShown: true, title: 'Fejl eller forslag', headerBackTitle: 'Tilbage' }} />
+        <Stack.Screen name="lager" options={{ headerShown: true, title: 'Lager', headerBackTitle: 'Tilbage' }} />
         <Stack.Screen name="faste-varer" options={{ headerShown: true, title: 'Faste varer', headerBackTitle: 'Tilbage' }} />
         <Stack.Screen name="tilbud" options={{ headerShown: true, title: 'Tilbud', headerBackTitle: 'Tilbage' }} />
       </Stack.Protected>

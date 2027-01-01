@@ -1,5 +1,6 @@
 import * as WebBrowser from 'expo-web-browser';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { PlateBand } from '@/components/brand/snit';
@@ -16,7 +17,10 @@ import { useReminders } from '@/hooks/use-reminders';
 import { today } from '@/lib/meal-plan';
 import { clock, COOK_MINUTES, shortTime, startTime } from '@/kitchen/timing';
 import { mondayOf } from '@/planner/engine';
+import { RecipeCard } from '@/screens/recipe-card';
 import { names } from '@/planner/texts';
+import { fetchPantry } from '@/lib/pantry';
+import { expiryLabel, useFirst, type PantryItem } from '@/pantry/pantry';
 import { useHousehold } from '@/providers/household';
 
 /** Dagens ret med tidsplan. Spisetid og påmindelse rettes under Spisetid og påmindelse. */
@@ -26,6 +30,12 @@ export function Kitchen() {
   const date = today();
   const { plan, dishes, persons, loading } = useMealPlan(mondayOf(date));
   const reminder = useReminders();
+  const [pantry, setPantry] = useState<PantryItem[]>([]);
+  const loadPantry = useCallback(() => {
+    if (household) fetchPantry(household.id).then(setPantry).catch(() => {});
+  }, [household]);
+  useFocusEffect(loadPantry);
+  const first = useFirst(pantry, date);
   const dinner = shortTime(household?.dinner_time ?? '17:30');
 
   const tonight = plan?.days.find((d) => d.date === date);
@@ -81,6 +91,26 @@ export function Kitchen() {
           {!tonight && <Button title="Lav ugens plan" onPress={() => router.navigate('/plan')} />}
         </ThemedView>
       )}
+
+      {dish && tonight && <RecipeCard key={dish.id} dishId={dish.id} dishName={dish.name} />}
+
+      <ThemedView type="card" style={styles.card}>
+        <ThemedText type="head">Brug først</ThemedText>
+        {first.length > 0 ? (
+          first.slice(0, 5).map((item) => (
+            <ThemedText key={item.id}>
+              {item.name}: {expiryLabel(item, date).toLowerCase()}
+            </ThemedText>
+          ))
+        ) : (
+          <ThemedText themeColor="textSecondary">
+            {pantry.length > 0
+              ? 'Intet i lageret skal bruges de næste dage.'
+              : 'Skriv, hvad I har i huset, så minder Madro jer om det, der skal bruges.'}
+          </ThemedText>
+        )}
+        <Button title="Se lageret" variant="secondary" onPress={() => router.navigate('/lager')} />
+      </ThemedView>
 
       <ListGroup>
         <ListRow

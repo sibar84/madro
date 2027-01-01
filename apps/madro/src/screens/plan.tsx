@@ -17,6 +17,7 @@ import { today, type FamilyMember, type WeekPlan } from '@/lib/meal-plan';
 import { addDays, mondayOf } from '@/planner/engine';
 import { names, WEEKDAYS, WEEKDAYS_SHORT } from '@/planner/texts';
 import { useHousehold } from '@/providers/household';
+import { CalendarSync } from '@/screens/calendar-sync';
 
 function dateLabel(date: string, weekday: number): string {
   const [, month, day] = date.split('-').map(Number);
@@ -101,6 +102,7 @@ export function Plan() {
           />
         ))}
       </ChipRow>
+      <CalendarSync weekStart={weekStart} onBusyDays={setBusyDays} />
 
       {!plan ? (
         <Button title="Lav et forslag til ugen" onPress={() => makePlan(busyDays)} loading={saving} />
