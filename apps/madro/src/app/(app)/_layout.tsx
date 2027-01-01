@@ -69,7 +69,8 @@ function HouseholdNavigator() {
             ...(Platform.OS === 'web' ? { headerLeft: () => <BackButton fallback="/plan" /> } : {}),
           }}
         />
-        <Stack.Screen name="lav-mad" options={{ ...page, title: 'Lav mad' }} />
+        {/* Håndfri madlavning fylder hele skærmen og har sin egen Luk-knap. */}
+        <Stack.Screen name="lav-mad" options={{ headerShown: false, title: 'Lav mad' }} />
         <Stack.Screen name="feedback" options={{ ...page, title: 'Fejl eller forslag' }} />
         <Stack.Screen name="lager" options={{ ...page, title: 'Lager' }} />
         <Stack.Screen name="faste-varer" options={{ ...page, title: 'Faste varer' }} />

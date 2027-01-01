@@ -28,3 +28,24 @@ export function spoken(seconds: number): string {
   if (h > 0 && m > 0) return `${hours} og ${mins}`;
   return h > 0 ? hours : mins;
 }
+
+export type VoiceCommand = 'next' | 'back' | 'timer' | 'repeat';
+
+/**
+ * Det, man siger i køkkenet, som en kommando. Kun det sidste ord eller de sidste
+ * to tæller, så "okay næste" og "næste trin" virker, men en samtale i baggrunden
+ * med "næste" midt i ikke flytter opskriften.
+ */
+export function voiceCommand(heard: string): VoiceCommand | null {
+  const words = heard
+    .toLowerCase()
+    .replace(/[.,!?]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
+  const tail = words.slice(-2).join(' ');
+  if (/(^| )(næste|videre|fortsæt)( trin)?$/.test(tail)) return 'next';
+  if (/(^| )(tilbage|forrige)( trin)?$/.test(tail)) return 'back';
+  if (/(^| )start( timer(en)?)?$/.test(tail) || /timer(en)?$/.test(tail)) return 'timer';
+  if (/(^| )(gentag|igen)$/.test(tail)) return 'repeat';
+  return null;
+}

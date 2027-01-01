@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { formatTimer, remainingSeconds, spoken } from './cooking.ts';
+import { formatTimer, remainingSeconds, spoken, voiceCommand } from './cooking.ts';
 
 describe('nedtælling', () => {
   test('skrives som minutter og sekunder, og timer fra en time', () => {
@@ -27,5 +27,24 @@ describe('nedtælling', () => {
     assert.equal(spoken(3600), '1 time');
     assert.equal(spoken(5400), '1 time og 30 minutter');
     assert.equal(spoken(7200), '2 timer');
+  });
+});
+
+describe('stemmekommandoer', () => {
+  test('det sidste ord styrer opskriften', () => {
+    assert.equal(voiceCommand('næste'), 'next');
+    assert.equal(voiceCommand('Okay, næste trin'), 'next');
+    assert.equal(voiceCommand('videre'), 'next');
+    assert.equal(voiceCommand('tilbage'), 'back');
+    assert.equal(voiceCommand('forrige trin'), 'back');
+    assert.equal(voiceCommand('start timer'), 'timer');
+    assert.equal(voiceCommand('start timeren'), 'timer');
+    assert.equal(voiceCommand('gentag'), 'repeat');
+  });
+
+  test('en samtale i baggrunden flytter ikke opskriften', () => {
+    assert.equal(voiceCommand('vi tager den næste bus hjem'), null);
+    assert.equal(voiceCommand('hvad skal vi have'), null);
+    assert.equal(voiceCommand(''), null);
   });
 });

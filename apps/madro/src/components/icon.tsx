@@ -16,10 +16,13 @@ type IconProps = {
   color?: ThemeColor;
   /** Tykkere streg, fx i et lille flueben. */
   weight?: number;
+  /** En fast farve, når skærmen har sit eget tema (fx den mørke madlavning). Vinder over `color`. */
+  tint?: string;
 };
 
-export function Icon({ name, size = 24, color = 'text', weight = 2 }: IconProps) {
-  const stroke = useTheme()[color];
+export function Icon({ name, size = 24, color = 'text', weight = 2, tint }: IconProps) {
+  const theme = useTheme();
+  const stroke = tint ?? theme[color];
   const line = { stroke, strokeWidth: weight, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
 
   return (
