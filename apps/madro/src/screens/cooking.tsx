@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
@@ -18,6 +19,7 @@ const timerNote = (step: number, left: number) => `trin ${step + 1} ${left > 0 ?
 
 /** Madlavningstilstand: ét trin ad gangen med store bogstaver og en nedtælling, når et trin har en tid. */
 export function Cooking() {
+  const router = useRouter();
   const { household } = useHousehold();
   const date = today();
   const { plan, loading: planLoading } = useMealPlan(mondayOf(date));
@@ -56,8 +58,9 @@ export function Cooking() {
       <Screen>
         <ThemedText type="large">Ingen opskrift</ThemedText>
         <ThemedText themeColor="textSecondary">
-          {error ?? 'Dagens ret har ingen gemt opskrift. Hent den under Køkken.'}
+          {error ?? 'Dagens ret har ingen gemt opskrift endnu. Hent den fra et link under Køkken.'}
         </ThemedText>
+        {!error && <Button title="Gå til Køkken" variant="secondary" onPress={() => router.navigate('/kokken')} />}
       </Screen>
     );
   }
