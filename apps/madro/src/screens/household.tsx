@@ -121,6 +121,7 @@ export function Household() {
                 title={inviting === 'qr' ? 'Laver QR-koden …' : 'Vis en QR-kode'}
                 value="Den anden voksne scanner den med sin telefon"
                 onPress={inviting ? undefined : () => invite('qr')}
+                leading={<Icon name="qr" size={22} />}
               />
             </ListGroup>
           )}
