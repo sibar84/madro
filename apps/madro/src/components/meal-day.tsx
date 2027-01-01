@@ -3,6 +3,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { DaySlice, Plate, PlateBand } from '@/components/brand/snit';
 import { Button } from '@/components/button';
+import { FamilyNote } from '@/components/family-note';
 import { AllergyLine } from '@/components/allergy-line';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -131,6 +132,7 @@ export function MealDay({
         </ThemedText>
       )}
       {dish?.note ? <ThemedText type="sub">{dish.note}</ThemedText> : null}
+      {dish && <FamilyNote key={dish.id} dishId={dish.id} />}
 
       {!past && (onSwap || dish?.recipe_url) && (
         <View style={styles.actions}>
