@@ -46,4 +46,4 @@ Docs: https://docs.expo.dev/eas/index.md
 - Farver og typografi kommer kun fra `src/constants/theme.ts`. Højst ét rødbede-element pr. skærm. Grøntsagsfarverne (`Veg`) bruges kun i illustrationer, aldrig i knapper eller tekst.
 - Husstanden er sikkerhedsgrænsen. Alle tabeller med familiedata har `household_id` og rækkesikkerhed. Nye tabeller får politikker og tests i `supabase/tests/rls.sql` i samme ændring.
 - Hemmelige nøgler (Anthropic, Supabase service role) bruges kun i Supabase Edge Functions, aldrig i appen.
-- Madplanen laves af en regelmotor. AI bruges kun til kvitteringer, opskriftsimport, tilbudsaviser og kategorier.
+- Madplanen laves af en regelmotor. AI bruges kun til kvitteringer, opskriftsimport og -fund, tilbudsaviser og kategorier.

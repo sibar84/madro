@@ -65,3 +65,22 @@ export async function importError(e: unknown): Promise<string> {
       return errorText(e);
   }
 }
+
+export type RecipeSuggestion = { title: string; url: string; site: string };
+
+const suggestionCache = new Map<string, RecipeSuggestion[]>();
+
+/**
+ * Finder opskrifter på retten hos danske opskriftssider (Mambeno, Madbanditten m.fl.).
+ * Svaret huskes, mens appen er åben, så samme ret ikke søges to gange.
+ */
+export async function findRecipes(householdId: string, query: string): Promise<RecipeSuggestion[]> {
+  const key = query.trim().toLowerCase();
+  const cached = suggestionCache.get(key);
+  if (cached) return cached;
+  const { data, error } = await supabase.functions.invoke('find-recipes', { body: { household_id: householdId, query } });
+  if (error) throw error;
+  const suggestions = (data as { suggestions: RecipeSuggestion[] }).suggestions ?? [];
+  suggestionCache.set(key, suggestions);
+  return suggestions;
+}
