@@ -9,6 +9,7 @@ import { dayFacts } from '@/components/meal-day';
 import { RateMeal } from '@/components/rate-meal';
 import { Screen } from '@/components/screen';
 import { TabHeader } from '@/components/tab-header';
+import { AllergyLine } from '@/components/allergy-line';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -56,13 +57,7 @@ export function Today() {
             </ThemedText>
           )}
           {facts.allergy && (
-            <ThemedText
-              type="sub"
-              themeColor={facts.allergy.safe ? 'leaf' : 'bad'}
-              style={[styles.center, styles.bold]}>
-              {facts.allergy.safe ? '✓ ' : '! '}
-              {facts.allergy.text}
-            </ThemedText>
+            <AllergyLine safe={facts.allergy.safe} text={facts.allergy.text} center />
           )}
 
           {dish && (
@@ -155,9 +150,6 @@ const styles = StyleSheet.create({
   center: {
     textAlign: 'center',
     maxWidth: 480,
-  },
-  bold: {
-    fontWeight: 600,
   },
   facts: {
     alignSelf: 'stretch',

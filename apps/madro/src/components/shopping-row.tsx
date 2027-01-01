@@ -1,9 +1,11 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Ease, Motion, Radius, Spacing } from '@/constants/theme';
+import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useTheme } from '@/hooks/use-theme';
 import type { ShoppingItem, ItemChanges } from '@/shopping/queue';
 
@@ -48,11 +50,7 @@ export function ShoppingRow({ item, onChange, substitute, onSwapDish }: Shopping
               { borderColor: checked ? theme.text : theme.textSecondary },
               checked && { backgroundColor: theme.text },
             ]}>
-            {checked && (
-              <ThemedText type="foot" themeColor="background" style={styles.tick}>
-                ✓
-              </ThemedText>
-            )}
+            {checked && <Tick />}
           </View>
           <View style={styles.text}>
             <ThemedText
@@ -79,7 +77,7 @@ export function ShoppingRow({ item, onChange, substitute, onSwapDish }: Shopping
           onPress={() => setOpen(!open)}
           hitSlop={8}
           style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
-          <ThemedText themeColor="textSecondary">⋯</ThemedText>
+          <Icon name="more" size={22} color="textSecondary" />
         </Pressable>
       </View>
 
@@ -127,6 +125,35 @@ export function ShoppingRow({ item, onChange, substitute, onSwapDish }: Shopping
   );
 }
 
+/**
+ * Fluebenet springer let ind, når en vare lægges i kurven: det ene øjeblik på
+ * listen, hvor det er rart at mærke, at noget er klaret. Står stille ved reduceret bevægelse.
+ */
+function Tick() {
+  const still = useReducedMotion();
+  const [pop] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (still) {
+      pop.setValue(1);
+      return;
+    }
+    Animated.timing(pop, {
+      toValue: 1,
+      duration: Motion.swap,
+      easing: Easing.bezier(...Ease),
+      useNativeDriver: true,
+    }).start();
+  }, [pop, still]);
+
+  const scale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
+  return (
+    <Animated.View style={{ opacity: pop, transform: [{ scale }] }}>
+      <Icon name="check" size={18} weight={3} color="background" />
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
   row: {
     borderRadius: Radius.card,
@@ -154,9 +181,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  tick: {
-    fontWeight: '700',
   },
   text: {
     flex: 1,

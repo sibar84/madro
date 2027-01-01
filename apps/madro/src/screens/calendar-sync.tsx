@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { TextField } from '@/components/text-field';
+import { Notice } from '@/components/notice';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { calendarError, hasCalendar, readBusyDays, removeCalendar, saveCalendar } from '@/lib/calendar';
@@ -95,11 +96,7 @@ export function CalendarSync({ weekStart, onBusyDays }: { weekStart: string; onB
         <Button title="Brug familiens kalender" variant="secondary" onPress={() => setAdding(true)} />
       )}
       {message && <ThemedText type="foot" themeColor="textSecondary">{message}</ThemedText>}
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
     </View>
   );
 }

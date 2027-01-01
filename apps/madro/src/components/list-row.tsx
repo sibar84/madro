@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -13,10 +14,12 @@ type ListRowProps = {
   accessibilityHint?: string;
   /** Rød tekst til fx "Log ud" eller "Fjern". */
   danger?: boolean;
+  /** Noget foran teksten, fx en persons avatar eller et plus. */
+  leading?: ReactNode;
 };
 
 /** En række i en liste over indstillinger. Viser sin værdi og åbner en side ved tryk. */
-export function ListRow({ title, value, onPress, accessibilityHint, danger }: ListRowProps) {
+export function ListRow({ title, value, onPress, accessibilityHint, danger, leading }: ListRowProps) {
   const theme = useTheme();
 
   return (
@@ -27,6 +30,7 @@ export function ListRow({ title, value, onPress, accessibilityHint, danger }: Li
       disabled={!onPress}
       onPress={onPress}
       style={({ pressed }) => [styles.row, { borderBottomColor: theme.line }, pressed && { backgroundColor: theme.surface }]}>
+      {leading}
       <View style={styles.text}>
         <ThemedText themeColor={danger ? 'bad' : 'text'}>{title}</ThemedText>
         {value ? (
@@ -35,11 +39,7 @@ export function ListRow({ title, value, onPress, accessibilityHint, danger }: Li
           </ThemedText>
         ) : null}
       </View>
-      {onPress && !danger && (
-        <ThemedText type="title" themeColor="textSecondary" importantForAccessibility="no" accessibilityElementsHidden>
-          ›
-        </ThemedText>
-      )}
+      {onPress && !danger && <Icon name="chevron-right" size={20} color="textSecondary" />}
     </Pressable>
   );
 }

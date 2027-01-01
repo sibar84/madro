@@ -7,6 +7,7 @@ import { Plate } from '@/components/brand/snit';
 import { Button } from '@/components/button';
 import { ListGroup, ListRow } from '@/components/list-row';
 import { Ring } from '@/components/brand/ring';
+import { EmptyState } from '@/components/empty-state';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TabHeader } from '@/components/tab-header';
@@ -102,15 +103,15 @@ export function Kitchen() {
           )}
         </ThemedView>
       ) : (
-        <ThemedView type="card" style={styles.card}>
-          <ThemedText type="title">{tonight ? 'Ingen aftensmad i dag' : 'Ugens plan mangler'}</ThemedText>
-          <ThemedText themeColor="textSecondary">
-            {tonight
+        <EmptyState
+          title={tonight ? 'Ingen aftensmad i dag' : 'Ugens plan mangler'}
+          body={
+            tonight
               ? 'Ingen spiser hjemme i aften ifølge planen.'
-              : 'Lav ugens plan, så står dagens ret og tidsplanen her.'}
-          </ThemedText>
-          {!tonight && <Button title="Lav ugens plan" onPress={() => router.navigate('/plan')} />}
-        </ThemedView>
+              : 'Lav ugens plan, så står dagens ret og tidsplanen her.'
+          }
+          action={tonight ? undefined : { title: 'Lav ugens plan', onPress: () => router.navigate('/plan') }}
+        />
       )}
 
       {dish && tonight && <RecipeCard key={dish.id} dishId={dish.id} dishName={dish.name} />}

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { backOr } from '@/lib/navigation';
 import { TextField } from '@/components/text-field';
@@ -138,11 +139,7 @@ export function SwapDish({ weekStart, date }: { weekStart: string; date: string 
         })}
       </View>
 
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
     </Screen>
   );
 }

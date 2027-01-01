@@ -137,6 +137,17 @@ export const Motion = {
   tap: 120,
   swap: 240,
   move: 420,
+  /** Forskydning mellem elementer, der kommer ind efter hinanden, fx ugens syv tallerkener. */
+  stagger: 70,
+} as const;
+
+/** Kubisk ease-out, som i prototypen: hurtigt ud af starten, blødt ind i målet. */
+export const Ease = [0.2, 0.8, 0.2, 1] as const;
+
+/** Stram sporvidde til Bricolage i store størrelser (ca. -0,02 em). */
+export const DisplayTracking = {
+  large: -0.7,
+  title: -0.4,
 } as const;
 
 // På web ligger fanebjælken (ca. 84 px) oven på indholdet, så det sidste skal kunne rulles fri af den.

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
+import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -48,7 +49,7 @@ export function DinnerSettings() {
   }
 
   return (
-    <Screen>
+    <Screen title="Spisetid og påmindelse">
       <View style={styles.section}>
         <ThemedText type="head" accessibilityRole="header">
           Spisetid
@@ -93,11 +94,7 @@ export function DinnerSettings() {
         )}
       </View>
 
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
     </Screen>
   );
 }

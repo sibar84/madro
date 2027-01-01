@@ -8,6 +8,7 @@ import { Chip, ChipRow } from '@/components/chip';
 import { ProgressRing } from '@/components/brand/progress-ring';
 import { Ring } from '@/components/brand/ring';
 import { ReceiptStrip } from '@/components/receipt-strip';
+import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { TabHeader } from '@/components/tab-header';
 import { TextField } from '@/components/text-field';
@@ -176,11 +177,7 @@ export function Economy() {
         )}
       </View>
 
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
 
       {inbox.length > 0 && (
         <View style={styles.section}>
@@ -291,11 +288,14 @@ export function BudgetForm({
   payday,
   onSave,
   onCancel,
+  heading = true,
 }: {
   budget: number | null;
   payday: number;
   onSave: (budget: number | null, payday: number) => Promise<void>;
   onCancel?: () => void;
+  /** Vis "Madbudget" som overskrift i kortet. Fra når siden selv har titlen. */
+  heading?: boolean;
 }) {
   const [amount, setAmount] = useState(budget ? String(budget) : '');
   const [day, setDay] = useState(String(payday));
@@ -319,7 +319,7 @@ export function BudgetForm({
 
   return (
     <ThemedView type="card" style={styles.card}>
-      <ThemedText type="title">Madbudget</ThemedText>
+      {heading && <ThemedText type="title">Madbudget</ThemedText>}
       <ThemedText themeColor="textSecondary">
         Hvor meget vil I bruge på mad fra lønningsdag til lønningsdag? Det, der ikke er mad, tæller ikke med.
       </ThemedText>
@@ -334,11 +334,7 @@ export function BudgetForm({
         <Button title="Gem budget" onPress={save} loading={saving} disabled={!valid} style={styles.action} />
         {onCancel && <Button title="Fortryd" variant="secondary" onPress={onCancel} style={styles.action} />}
       </View>
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
     </ThemedView>
   );
 }

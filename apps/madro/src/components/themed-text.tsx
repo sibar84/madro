@@ -1,6 +1,6 @@
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
-import { Fonts, TextSize, ThemeColor } from '@/constants/theme';
+import { DisplayTracking, Fonts, TextSize, ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
@@ -22,12 +22,14 @@ const styles = StyleSheet.create({
     fontSize: TextSize.large,
     lineHeight: 40,
     fontWeight: 700,
+    letterSpacing: DisplayTracking.large,
   },
   title: {
     fontFamily: Fonts.display,
     fontSize: TextSize.title,
     lineHeight: 28,
     fontWeight: 700,
+    letterSpacing: DisplayTracking.title,
   },
   head: {
     fontFamily: Fonts.body,

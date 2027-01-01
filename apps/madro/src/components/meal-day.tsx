@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { DaySlice, Plate, PlateBand } from '@/components/brand/snit';
 import { Button } from '@/components/button';
+import { AllergyLine } from '@/components/allergy-line';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
@@ -118,10 +119,7 @@ export function MealDay({
         </ThemedText>
       )}
       {allergy && (
-        <ThemedText type="sub" themeColor={allergy.safe ? 'leaf' : 'bad'} style={styles.allergy}>
-          {allergy.safe ? '✓ ' : '! '}
-          {allergy.text}
-        </ThemedText>
+        <AllergyLine safe={allergy.safe} text={allergy.text} />
       )}
       {dish && missing.length > 0 && eaters.length > 0 && (
         <ThemedText type="sub" themeColor="textSecondary">
@@ -178,9 +176,6 @@ const styles = StyleSheet.create({
   },
   past: {
     opacity: 0.6,
-  },
-  allergy: {
-    fontWeight: 600,
   },
   actions: {
     flexDirection: 'row',

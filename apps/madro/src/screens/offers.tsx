@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
+import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -99,7 +100,7 @@ export function Offers() {
   }
 
   return (
-    <Screen>
+    <Screen title="Tilbud">
       <ThemedText themeColor="textSecondary">
         Tast ugens tilbud ind fra avisen eller butikken. Når I laver planen, vælger Madro oftere retter med varerne, og
         ugen bliver billigere.
@@ -149,11 +150,7 @@ export function Offers() {
             </ChipRow>
           </View>
 
-          {formError && (
-            <ThemedText themeColor="bad" accessibilityRole="alert">
-              {formError}
-            </ThemedText>
-          )}
+          {formError && <Notice>{formError}</Notice>}
           <Button title="Gem tilbud" onPress={onAdd} loading={saving} />
         </ThemedView>
       )}
@@ -188,11 +185,7 @@ export function Offers() {
         </ThemedView>
       )}
 
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
 
       <ThemedText type="foot" themeColor="textSecondary">
         Laver I planen igen efter at have tastet tilbud ind, kommer tilbuddene med.

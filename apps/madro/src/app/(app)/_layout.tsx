@@ -1,14 +1,31 @@
 import { Redirect, Stack, usePathname } from 'expo-router';
 
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BackButton } from '@/components/back-button';
 import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { HouseholdProvider, useHousehold } from '@/providers/household';
+
+/**
+ * Sider under navigationen: bjælken har kun tilbage-knappen, og titlen står stort
+ * i Bricolage øverst på siden, som på fanerne. `title` bruges stadig til
+ * browserens fane og skærmlæsere.
+ */
+const page = {
+  headerShown: true,
+  headerTitle: () => null,
+  headerShadowVisible: false,
+  headerBackTitle: 'Tilbage',
+  // På web findes ingen system-tilbage-knap, når siden er åbnet direkte, så vores egen står der altid.
+  ...(Platform.OS === 'web' ? { headerLeft: () => <BackButton /> } : {}),
+} as const;
+
+const toHousehold = Platform.OS === 'web' ? { headerLeft: () => <BackButton label="Husstand" fallback="/husstand" /> } : {};
 
 export default function AppLayout() {
   return (
@@ -35,23 +52,23 @@ function HouseholdNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={!!household}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="husstand" options={{ headerShown: true, title: 'Husstand', headerBackTitle: 'Tilbage' }} />
-        <Stack.Screen name="person/[id]" options={{ headerShown: true, title: '', headerBackTitle: 'Husstand' }} />
-        <Stack.Screen name="person/ny" options={{ headerShown: true, title: 'Tilføj et barn', headerBackTitle: 'Tilbage' }} />
-        <Stack.Screen name="spisetid" options={{ headerShown: true, title: 'Spisetid og påmindelse', headerBackTitle: 'Tilbage' }} />
-        <Stack.Screen name="budget" options={{ headerShown: true, title: 'Madbudget', headerBackTitle: 'Tilbage' }} />
+        <Stack.Screen name="husstand" options={{ ...page, title: 'Husstand' }} />
+        <Stack.Screen name="person/[id]" options={{ ...page, ...toHousehold, title: 'Person', headerBackTitle: 'Husstand' }} />
+        <Stack.Screen name="person/ny" options={{ ...page, ...toHousehold, title: 'Tilføj et barn' }} />
+        <Stack.Screen name="spisetid" options={{ ...page, title: 'Spisetid og påmindelse' }} />
+        <Stack.Screen name="budget" options={{ ...page, title: 'Madbudget' }} />
         <Stack.Screen
           name="byt-ret"
           options={{ headerShown: true, presentation: 'modal', title: 'Byt ret', headerBackTitle: 'Tilbage' }}
         />
         <Stack.Screen name="lav-mad" options={{ headerShown: true, title: 'Lav mad', headerBackTitle: 'Tilbage' }} />
-        <Stack.Screen name="feedback" options={{ headerShown: true, title: 'Fejl eller forslag', headerBackTitle: 'Tilbage' }} />
-        <Stack.Screen name="lager" options={{ headerShown: true, title: 'Lager', headerBackTitle: 'Tilbage' }} />
-        <Stack.Screen name="faste-varer" options={{ headerShown: true, title: 'Faste varer', headerBackTitle: 'Tilbage' }} />
-        <Stack.Screen name="tilbud" options={{ headerShown: true, title: 'Tilbud', headerBackTitle: 'Tilbage' }} />
+        <Stack.Screen name="feedback" options={{ ...page, title: 'Fejl eller forslag' }} />
+        <Stack.Screen name="lager" options={{ ...page, title: 'Lager' }} />
+        <Stack.Screen name="faste-varer" options={{ ...page, title: 'Faste varer' }} />
+        <Stack.Screen name="tilbud" options={{ ...page, title: 'Tilbud' }} />
       </Stack.Protected>
       {/* Uden for vagterne, så man også kan slette sin konto før og efter en husstand. */}
-      <Stack.Screen name="konto" options={{ headerShown: true, title: 'Din konto', headerBackTitle: 'Tilbage' }} />
+      <Stack.Screen name="konto" options={{ ...page, title: 'Din konto' }} />
     </Stack>
   );
 }

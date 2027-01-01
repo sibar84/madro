@@ -7,6 +7,7 @@ import { Chip, ChipRow } from '@/components/chip';
 import { MealDay } from '@/components/meal-day';
 import { WeekStrip } from '@/components/week-strip';
 import { Ring } from '@/components/brand/ring';
+import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
@@ -220,11 +221,7 @@ export function Plan() {
         </>
       )}
 
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
     </Screen>
   );
 }

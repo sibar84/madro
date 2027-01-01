@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { Button } from '@/components/button';
+import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -36,8 +37,7 @@ export function Feedback() {
 
   if (sent) {
     return (
-      <Screen>
-        <ThemedText type="large">Tak</ThemedText>
+      <Screen title="Tak">
         <ThemedText themeColor="textSecondary">Din besked er sendt. Den hjælper os med at gøre Madro bedre.</ThemedText>
         <Button title="Send en til" variant="secondary" onPress={() => setSent(false)} />
         <Button title="Tilbage" onPress={() => router.back()} />
@@ -46,7 +46,7 @@ export function Feedback() {
   }
 
   return (
-    <Screen>
+    <Screen title="Fejl eller forslag">
       <ThemedText themeColor="textSecondary">
         Skriv, hvad der ikke virker, eller hvad du savner. Skriv gerne, hvilken skærm du var på.
       </ThemedText>
@@ -59,11 +59,7 @@ export function Feedback() {
         style={styles.input}
       />
       <Button title="Send" onPress={onSend} loading={busy} disabled={message.trim().length === 0} />
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
     </Screen>
   );
 }

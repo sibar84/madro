@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { deleteConsequences, DELETE_CONFIRM_WORD, isDeleteConfirmed, type DeleteWhat } from '@/account/confirm';
 import { Button } from '@/components/button';
+import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -46,7 +47,7 @@ export function Account() {
   }
 
   return (
-    <Screen>
+    <Screen title="Din konto">
       <ThemedView type="card" style={styles.card}>
         <ThemedText type="cap" themeColor="textSecondary">
           Logget ind som
@@ -154,11 +155,7 @@ function ConfirmPanel({
       />
       <Button title={title} variant="danger" onPress={confirm} loading={busy} disabled={!isDeleteConfirmed(word)} />
       <Button title="Fortryd" variant="secondary" onPress={onCancel} disabled={busy} />
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
     </ThemedView>
   );
 }

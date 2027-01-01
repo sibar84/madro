@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Logo } from '@/components/brand/logo';
 import { Button } from '@/components/button';
+import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -19,6 +20,14 @@ export function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice] = useState(() => loginNotice.take());
+  // Sekunder til man må bede om en ny kode. Supabase tillader kun en ny kode hvert minut.
+  const [wait, setWait] = useState(0);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
 
   async function sendCode() {
     setBusy(true);
@@ -26,7 +35,10 @@ export function Login() {
     const { error } = await supabase.auth.signInWithOtp({ email: email.trim() });
     setBusy(false);
     if (error) setError(errorText(error));
-    else setStep('code');
+    else {
+      setStep('code');
+      setWait(60);
+    }
   }
 
   async function verify() {
@@ -48,11 +60,7 @@ export function Login() {
         <ThemedText themeColor="textSecondary">Log ind med din e-mail. Vi sender en kode, så du ikke skal huske en adgangskode.</ThemedText>
       </View>
 
-      {notice && (
-        <ThemedText accessibilityRole="alert" accessibilityLiveRegion="polite">
-          {notice}
-        </ThemedText>
-      )}
+      {notice && <Notice tone="info">{notice}</Notice>}
 
       {step === 'email' ? (
         <View style={styles.form}>
@@ -70,7 +78,10 @@ export function Login() {
         </View>
       ) : (
         <View style={styles.form}>
-          <ThemedText>Vi har sendt en kode til {email.trim()}.</ThemedText>
+          <ThemedText>
+            Vi har sendt en kode med seks cifre til <ThemedText style={styles.strong}>{email.trim()}</ThemedText>. Kan du ikke
+            finde mailen, så kig i spam.
+          </ThemedText>
           <TextField
             label="Kode fra mailen"
             value={code}
@@ -83,6 +94,12 @@ export function Login() {
           />
           <Button title="Log ind" variant="ink" onPress={verify} loading={busy} disabled={code.length !== 6} />
           <Button
+            title={wait > 0 ? `Send en ny kode om ${wait} sek.` : 'Send en ny kode'}
+            variant="secondary"
+            onPress={sendCode}
+            disabled={wait > 0 || busy}
+          />
+          <Button
             title="Brug en anden e-mail"
             variant="secondary"
             onPress={() => {
@@ -94,11 +111,7 @@ export function Login() {
         </View>
       )}
 
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
     </Screen>
   );
 }
@@ -114,5 +127,8 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: Spacing.three,
+  },
+  strong: {
+    fontWeight: 600,
   },
 });

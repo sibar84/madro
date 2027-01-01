@@ -4,6 +4,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
+import { Notice } from '@/components/notice';
+import { EmptyState } from '@/components/empty-state';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -65,7 +67,7 @@ export function Pantry() {
   const sorted = sortPantry(items, date);
 
   return (
-    <Screen>
+    <Screen title="Lager">
       <ThemedText themeColor="textSecondary">
         Skriv, hvad der er i huset, og hvor længe det holder. Det, der skal bruges snart, står øverst og på Køkken.
       </ThemedText>
@@ -91,7 +93,10 @@ export function Pantry() {
       </ThemedView>
 
       {sorted.length === 0 ? (
-        <ThemedText themeColor="textSecondary">Lageret er tomt.</ThemedText>
+        <EmptyState
+          title="Lageret er tomt"
+          body="Skriv det, der ligger i køleskabet, fryseren og skabet. Så minder Madro jer om det, før det bliver for gammelt."
+        />
       ) : (
         <ThemedView type="card" style={styles.card}>
           {sorted.map((item) => {
@@ -102,7 +107,7 @@ export function Pantry() {
                 <View style={styles.grow}>
                   <ThemedText>{item.name}</ThemedText>
                   <ThemedText type="foot" themeColor={soon ? 'bad' : 'textSecondary'}>
-                    {PLACES.find(([c]) => c === item.place)?.[1]} · {expiryLabel(item, date)}
+                    {[PLACES.find(([c]) => c === item.place)?.[1], expiryLabel(item, date)].filter(Boolean).join(' · ')}
                   </ThemedText>
                 </View>
                 <Button
@@ -117,11 +122,7 @@ export function Pantry() {
         </ThemedView>
       )}
 
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
     </Screen>
   );
 }

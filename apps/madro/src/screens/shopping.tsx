@@ -6,13 +6,14 @@ import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { ProgressRing } from '@/components/brand/progress-ring';
 import { Ring } from '@/components/brand/ring';
+import { Notice } from '@/components/notice';
+import { EmptyState } from '@/components/empty-state';
 import { Screen } from '@/components/screen';
 import { ShoppingRow } from '@/components/shopping-row';
 import { TextField } from '@/components/text-field';
 import { TabHeader } from '@/components/tab-header';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useShoppingList } from '@/hooks/use-shopping-list';
 import { today } from '@/lib/meal-plan';
 import { addDays, mondayOf } from '@/planner/engine';
@@ -112,15 +113,15 @@ export function Shopping() {
       {loading && visible.length === 0 ? (
         <Ring label="Henter indkøbslisten" />
       ) : visible.length === 0 ? (
-        <ThemedView type="card" style={styles.card}>
-          <ThemedText type="title">Listen er tom</ThemedText>
-          <ThemedText themeColor="textSecondary">
-            {plan
+        <EmptyState
+          title="Listen er tom"
+          body={
+            plan
               ? 'Tilføj det, I mangler, eller læg faste varer på, som skal med hver uge.'
-              : 'Lav ugens plan, så kommer varerne til aftensmaden på listen her.'}
-          </ThemedText>
-          {!plan && <Button title="Lav ugens plan" onPress={() => router.navigate('/plan')} />}
-        </ThemedView>
+              : 'Lav ugens plan, så kommer varerne til aftensmaden på listen her.'
+          }
+          action={plan ? undefined : { title: 'Lav ugens plan', onPress: () => router.navigate('/plan') }}
+        />
       ) : (
         <>
           {sections.map((section) => (
@@ -142,11 +143,7 @@ export function Shopping() {
         </>
       )}
 
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
 
       {canEditStaples && (
         <View style={styles.links}>
@@ -183,11 +180,6 @@ const styles = StyleSheet.create({
   },
   grow: {
     flex: 1,
-  },
-  card: {
-    borderRadius: Radius.card,
-    padding: Spacing.four,
-    gap: Spacing.two,
   },
   section: {
     gap: Spacing.two,

@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
+import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -61,7 +62,7 @@ export function Staples() {
   }
 
   return (
-    <Screen>
+    <Screen title="Faste varer">
       <ThemedText themeColor="textSecondary">
         Faste varer kommer på indkøbslisten hver uge, fx mælk, rugbrød og bleer.
       </ThemedText>
@@ -94,11 +95,7 @@ export function Staples() {
         </ThemedView>
       )}
 
-      {error && (
-        <ThemedText themeColor="bad" accessibilityRole="alert">
-          {error}
-        </ThemedText>
-      )}
+      {error && <Notice>{error}</Notice>}
     </Screen>
   );
 }
