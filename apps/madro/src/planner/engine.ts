@@ -47,7 +47,8 @@ export type ReasonCode =
   | 'ingen_ret'
   | 'kunne_lide'
   | 'brug_foerst'
-  | 'oenske';
+  | 'oenske'
+  | 'rester';
 
 export type PlannedDay = {
   /** YYYY-MM-DD */
@@ -745,4 +746,32 @@ export function dishFit(dish: Dish, eaters: Person[]): { allergic: Person[]; dis
 /** Dem, der spiser med på en ugedag (1 = mandag). */
 export function eatersOnDay(persons: Person[], weekday: number): Person[] {
   return eatersOn(persons, weekday);
+}
+
+/**
+ * Rester: dagen får samme ret som dagen før, så der laves dobbelt portion dagen før.
+ * Gør intet, hvis dagen før ingen ret har, eller ingen spiser med.
+ */
+export function leftoversDay(input: PlanInput, plan: PlannedDay[], date: string): PlannedDay[] {
+  const offset = plan.findIndex((d) => d.date === date);
+  const before = offset > 0 ? plan[offset - 1] : undefined;
+  if (!before?.dishId) return plan;
+  const day = plan[offset];
+  const eaters = eatersOn(input.persons, day.weekday);
+  if (eaters.length === 0) return plan;
+  return plan.map((d, i) =>
+    i === offset ? { ...d, dishId: before.dishId, reasons: ['rester'], eaters: eaters.map((p) => p.id) } : d,
+  );
+}
+
+/** Ingen aftensmad hjemme den dag, fx fordi I spiser ude. */
+export function clearDay(plan: PlannedDay[], date: string): PlannedDay[] {
+  return plan.map((d) => (d.date === date ? { ...d, dishId: null, reasons: ['ingen_hjemme'], eaters: [] } : d));
+}
+
+/** Dagen efter spises der rester af dagens ret, så den skal laves i dobbelt portion. */
+export function cooksForLeftovers(plan: PlannedDay[], date: string): boolean {
+  const offset = plan.findIndex((d) => d.date === date);
+  const next = offset >= 0 ? plan[offset + 1] : undefined;
+  return !!next && !!next.dishId && next.dishId === plan[offset].dishId && next.reasons.includes('rester');
 }

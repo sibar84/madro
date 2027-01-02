@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { Columns } from '@/components/columns';
-import { MealDay } from '@/components/meal-day';
+import { dayFacts, MealDay } from '@/components/meal-day';
+import { useTheme } from '@/hooks/use-theme';
 import { WeekStrip } from '@/components/week-strip';
 import { Ring } from '@/components/brand/ring';
 import { Notice } from '@/components/notice';
@@ -16,9 +17,9 @@ import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { kroner } from '@/economy/budget';
 import { useMealPlan } from '@/hooks/use-meal-plan';
-import { today, type FamilyMember, type WeekPlan } from '@/lib/meal-plan';
-import { addDays, mondayOf } from '@/planner/engine';
-import { names, WEEKDAYS, WEEKDAYS_SHORT } from '@/planner/texts';
+import { today, type CatalogDish, type FamilyMember, type WeekPlan } from '@/lib/meal-plan';
+import { addDays, cooksForLeftovers, mondayOf, type Offer, type PantryFood, type Wish } from '@/planner/engine';
+import { mainReason, names, WEEKDAYS, WEEKDAYS_SHORT } from '@/planner/texts';
 import { ListGroup, ListRow } from '@/components/list-row';
 import { useHousehold } from '@/providers/household';
 import { CalendarSync } from '@/screens/calendar-sync';
@@ -90,6 +91,9 @@ export function Plan() {
 
   const settings = canEdit && (
     <ThemedView type="card" style={styles.card}>
+      <ThemedText type="head" accessibilityRole="header">
+        Det planen bygger på
+      </ThemedText>
       <View style={styles.row}>
         <View style={styles.grow}>
           <ThemedText type="sub" themeColor="textSecondary">
@@ -116,9 +120,33 @@ export function Plan() {
         />
       </View>
 
-      <ThemedText type="sub" themeColor="textSecondary">
-        Hvilke dage har I travlt?
-      </ThemedText>
+      <View style={styles.row}>
+        <View style={styles.grow}>
+          <ThemedText type="sub" themeColor="textSecondary">
+            Køleskab og lager
+          </ThemedText>
+          <ThemedText>
+            {pantry.length === 0
+              ? 'Intet skrevet ind'
+              : `${pantry.length} ${pantry.length === 1 ? 'vare' : 'varer'}. Det, der snart skal spises, kommer i planen.`}
+          </ThemedText>
+        </View>
+        <Button
+          title={pantry.length === 0 ? 'Skriv ind' : 'Se lager'}
+          accessibilityLabel={pantry.length === 0 ? 'Skriv, hvad I har i køleskabet' : 'Se lageret'}
+          variant="secondary"
+          onPress={() => router.push('/lager')}
+        />
+      </View>
+
+      <View>
+        <ThemedText type="sub" themeColor="textSecondary">
+          Hvilke dage har I travlt?
+        </ThemedText>
+        <ThemedText type="foot" themeColor="textSecondary">
+          Travle dage får hurtige retter. Tryk dagene, eller hent dem fra jeres kalender.
+        </ThemedText>
+      </View>
       <ChipRow>
         {WEEKDAYS_SHORT.map((label, i) => (
           <Chip
@@ -204,6 +232,11 @@ export function Plan() {
               accessibilityHint="Hver kan ønske tre retter til ugen"
               onPress={() => router.push({ pathname: '/oensker', params: { uge: weekStart } })}
             />
+            <ListRow
+              title="Favoritter"
+              value="Familiens, dine og børnenes"
+              onPress={() => router.push('/favoritter')}
+            />
           </ListGroup>
 
           {!plan && settings}
@@ -248,6 +281,7 @@ export function Plan() {
                         : undefined
                     }
                     art="plate"
+                    double={cooksForLeftovers(plan!.days, selectedDay.date)}
                     offers={offers}
                     pantry={pantry}
                     wishes={wishes}
@@ -257,6 +291,20 @@ export function Plan() {
             }
             end={
               <>
+                {plan && (
+                  <WeekOverview
+                    plan={plan}
+                    dishes={dishes}
+                    persons={persons}
+                    offers={offers}
+                    pantry={pantry}
+                    wishes={wishes}
+                    today={date}
+                    selected={selected}
+                    onSelect={setPicked}
+                  />
+                )}
+
                 {plan && <Agreement plan={plan} persons={persons} canEdit={canEdit} saving={saving} onAgree={agree} />}
 
                 {plan && cost !== null && (
@@ -272,6 +320,96 @@ export function Plan() {
 
       {error && <Notice>{error}</Notice>}
     </Screen>
+  );
+}
+
+/**
+ * Hele ugen på én gang: hver dag med retten og den ene grund til, at den er valgt.
+ * Så kan familien se, hvad planen har brugt af tilbud, lager, ønsker og travle dage,
+ * før de siger ja. Et tryk på en dag viser den ovenfor, hvor den kan byttes.
+ */
+function WeekOverview({
+  plan,
+  dishes,
+  persons,
+  offers,
+  pantry,
+  wishes,
+  today: date,
+  selected,
+  onSelect,
+}: {
+  plan: WeekPlan;
+  dishes: Map<string, CatalogDish>;
+  persons: FamilyMember[];
+  offers: Offer[];
+  pantry: PantryFood[];
+  wishes: Wish[];
+  today: string;
+  selected: string;
+  onSelect: (date: string) => void;
+}) {
+  const theme = useTheme();
+  const count = (code: string) => plan.days.filter((d) => d.dishId && mainReason(d.reasons) === code).length;
+  const summary = [
+    [count('tilbud'), 'tilbud'],
+    [count('brug_foerst'), 'lageret'],
+    [count('oenske'), 'ønsker'],
+    [count('travl_dag'), 'travle dage'],
+    [count('rester'), 'rester'],
+  ]
+    .filter(([n]) => (n as number) > 0)
+    .map(([n, what]) => `${n} ${n === 1 ? 'dag' : 'dage'} fra ${what}`);
+
+  return (
+    <ThemedView type="card" style={styles.card}>
+      <View>
+        <ThemedText type="head" accessibilityRole="header">
+          Sådan er ugen valgt
+        </ThemedText>
+        <ThemedText type="sub" themeColor="textSecondary">
+          {summary.length > 0
+            ? `${summary.join(', ')}. Tryk på en dag for at bytte den.`
+            : 'Hver dag står med grunden til retten. Tryk på en dag for at bytte den.'}
+        </ThemedText>
+      </View>
+      <View role="list">
+        {plan.days.map((day) => {
+          const dish = day.dishId ? dishes.get(day.dishId) : undefined;
+          const facts = dayFacts(day, dish, persons, offers, pantry, wishes);
+          // En dag uden ret har navnet "Ingen aftensmad hjemme", så grunden gentages ikke.
+          const reason = dish ? facts.reason : null;
+          const name = dish?.name ?? (day.dishId ? 'Retten findes ikke længere' : 'Ingen aftensmad hjemme');
+          const isSelected = day.date === selected;
+          return (
+            <View key={day.date} role="listitem">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={`${WEEKDAYS[day.weekday - 1]}${day.date === date ? ', i dag' : ''}: ${name}${reason ? `. ${reason}` : ''}`}
+                onPress={() => onSelect(day.date)}
+                style={({ pressed }) => [
+                  styles.overviewRow,
+                  { borderColor: theme.line },
+                  (pressed || isSelected) && { backgroundColor: theme.surface },
+                ]}>
+                <ThemedText type="head" style={styles.overviewDay}>
+                  {WEEKDAYS_SHORT[day.weekday - 1]}
+                </ThemedText>
+                <View style={styles.grow}>
+                  <ThemedText numberOfLines={2}>{name}</ThemedText>
+                  {reason ? (
+                    <ThemedText type="foot" themeColor="textSecondary">
+                      {reason}
+                    </ThemedText>
+                  ) : null}
+                </View>
+              </Pressable>
+            </View>
+          );
+        })}
+      </View>
+    </ThemedView>
   );
 }
 
@@ -359,6 +497,19 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   // Fortryd står ved knappen, man lige har trykket på, ikke øverst på skærmen.
+  overviewRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.three,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.two,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderRadius: Radius.small,
+    minHeight: 48,
+  },
+  overviewDay: {
+    minWidth: 28,
+  },
   undo: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -43,6 +43,7 @@ function productName(product: string): string {
  * nævnes ikke. Rækkefølgen er det, familien helst vil vide først.
  */
 const REASON_ORDER: ReasonCode[] = [
+  'rester',
   'ingen_ret',
   'ingen_hjemme',
   'oenske',
@@ -86,13 +87,15 @@ export function reasonText(
     case 'billig':
       return 'Billigere ret, så ugen holder budgettet';
     case 'ingen_hjemme':
-      return 'Ingen spiser hjemme';
+      return 'Ingen aftensmad hjemme';
     case 'ingen_ret':
       return 'Ingen ret passer til alle hensyn';
     case 'kunne_lide':
       return 'I kunne lide den sidst';
     case 'oenske':
       return wishers && wishers.length > 0 ? `${names(wishers)} ønskede den` : 'Nogen ønskede den';
+    case 'rester':
+      return 'Rester fra i går';
     case 'brug_foerst':
       return used && used.length > 0 ? `Bruger ${used.map((u) => u.name.toLowerCase()).join(' og ')}, som skal spises` : 'Bruger noget, der skal spises';
   }

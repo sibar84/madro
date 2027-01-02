@@ -8,6 +8,7 @@ import { Button } from '@/components/button';
 import { ListGroup, ListRow } from '@/components/list-row';
 import { Ring } from '@/components/brand/ring';
 import { EmptyState } from '@/components/empty-state';
+import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { TabHeader } from '@/components/tab-header';
@@ -17,7 +18,7 @@ import { useMealPlan } from '@/hooks/use-meal-plan';
 import { useReminders } from '@/hooks/use-reminders';
 import { today } from '@/lib/meal-plan';
 import { clock, COOK_MINUTES, shortTime, startTime } from '@/kitchen/timing';
-import { dishFit, mondayOf, pantryFor } from '@/planner/engine';
+import { cooksForLeftovers, dishFit, mondayOf, pantryFor } from '@/planner/engine';
 import { RecipeCard } from '@/screens/recipe-card';
 import { names } from '@/planner/texts';
 import { fetchPantry } from '@/lib/pantry';
@@ -30,7 +31,7 @@ export function Kitchen() {
   const router = useRouter();
   const { household } = useHousehold();
   const date = today();
-  const { plan, dishes, persons, loading, saving, choose } = useMealPlan(mondayOf(date));
+  const { plan, dishes, persons, loading, saving, error, choose, reload } = useMealPlan(mondayOf(date));
   const canEdit = household?.role === 'owner' || household?.role === 'adult';
   const [chosen, setChosen] = useState<string | null>(null);
   const reminder = useReminders();
@@ -45,11 +46,15 @@ export function Kitchen() {
   const tonight = plan?.days.find((d) => d.date === date);
   const dish = tonight?.dishId ? dishes.get(tonight.dishId) : undefined;
   const eaters = persons.filter((p) => tonight?.eaters.includes(p.id));
+  // Rester fra i går skal bare varmes, og laves aftenens ret til rester i morgen, skal der laves dobbelt.
+  const isLeftovers = !!tonight?.reasons.includes('rester');
+  const double = !!plan && !!tonight?.dishId && cooksForLeftovers(plan.days, date);
+  const effort = dish ? (isLeftovers ? 'hurtig' : dish.effort) : 'mellem';
 
   // Bruger aftenens ret ikke det, der skal spises, foreslås en ret, der gør, og som alle ved bordet kan spise.
   const tonightUses = dish ? pantryFor(dish, first, date) : [];
   const idea =
-    canEdit && tonight && eaters.length > 0 && first.length > 0 && tonightUses.length === 0
+    canEdit && tonight && !isLeftovers && !double && eaters.length > 0 && first.length > 0 && tonightUses.length === 0
       ? [...dishes.values()]
           .filter((d) => dishFit(d, eaters).allergic.length === 0)
           .map((d) => ({ dish: d, uses: pantryFor(d, first, date) }))
@@ -114,18 +119,26 @@ export function Kitchen() {
             {chosen} er sat på i aften.
           </ThemedText>
         )}
-        <Button title={pantry.length > 0 ? 'Se alt i huset' : 'Skriv, hvad I har'} variant="secondary" onPress={() => router.navigate('/lager')} />
+        {pantry.length === 0 && (
+          <Button title="Skriv, hvad I har" variant="secondary" onPress={() => router.navigate('/lager')} />
+        )}
       </View>
 
       {loading ? (
         <Ring label="Henter dagens ret" />
+      ) : error && !plan ? (
+        <ThemedView type="card" style={styles.card}>
+          <ThemedText type="head">Dagens ret kunne ikke hentes</ThemedText>
+          <Notice>{error}</Notice>
+          <Button title="Prøv igen" variant="secondary" onPress={reload} />
+        </ThemedView>
       ) : dish && tonight ? (
         <ThemedView type="card" style={[styles.card, styles.clip]}>
           <View style={styles.dishRow}>
             <Plate dish={dish.name} size={72} />
             <View style={styles.grow}>
               <ThemedText type="cap" themeColor="textSecondary">
-                I aften
+                {isLeftovers ? 'I aften · rester' : plan?.agreedAt ? 'I aften' : 'I aften · forslag'}
               </ThemedText>
               <ThemedText type="title">{dish.name}</ThemedText>
               {eaters.length > 0 && (
@@ -137,37 +150,83 @@ export function Kitchen() {
           </View>
 
           <View style={styles.timeline} role="list">
-            <TimeRow time={startTime(dinner, dish.effort)} label="Gå i gang" />
+            <TimeRow time={startTime(dinner, effort)} label={isLeftovers ? 'Varm resterne' : 'Gå i gang'} />
             <TimeRow time={dinner} label="Maden er klar" />
           </View>
           <ThemedText type="foot" themeColor="textSecondary">
-            Regn med {COOK_MINUTES[dish.effort]} minutter til en {dish.effort === 'hurtig' ? 'hurtig' : dish.effort === 'lang' ? 'lang' : 'almindelig'} ret.
+            {isLeftovers
+              ? 'Det er rester fra i går, så det tager kun et kvarter eller to.'
+              : `Regn med ${COOK_MINUTES[dish.effort]} minutter til en ${dish.effort === 'hurtig' ? 'hurtig' : dish.effort === 'lang' ? 'lang' : 'almindelig'} ret.`}
           </ThemedText>
+          {double && (
+            <ThemedText type="sub" accessibilityRole="text">
+              Lav dobbelt portion. I morgen spiser I resterne.
+            </ThemedText>
+          )}
           {dish.note ? <ThemedText type="sub">{dish.note}</ThemedText> : null}
 
+          {!isLeftovers && (
+            <Button
+              title="Lav maden trin for trin"
+              accessibilityHint="Opskriften ét trin ad gangen med timere. Skærmen holdes tændt."
+              onPress={() => router.push('/lav-mad')}
+            />
+          )}
           {dish.recipe_url && (
             <Button
-              title="Se opskriften"
-              accessibilityHint="Åbner opskriften i browseren"
+              title="Se opskriften i browseren"
+              variant="secondary"
+              accessibilityHint="Åbner opskriften på hjemmesiden"
               onPress={() => WebBrowser.openBrowserAsync(dish.recipe_url!)}
             />
           )}
+          {canEdit && (
+            <Button
+              title="Holder det ikke i aften?"
+              variant="secondary"
+              accessibilityHint="Byt retten, spis rester eller spis ude"
+              onPress={() => router.push({ pathname: '/byt-ret', params: { uge: mondayOf(date), dag: date } })}
+            />
+          )}
         </ThemedView>
+      ) : tonight?.dishId ? (
+        <EmptyState
+          title="Retten findes ikke længere"
+          body="Aftenens ret er blevet fjernet fra jeres retter. Vælg en anden til i aften."
+          action={
+            canEdit
+              ? { title: 'Vælg en ret', onPress: () => router.push({ pathname: '/byt-ret', params: { uge: mondayOf(date), dag: date } }) }
+              : undefined
+          }
+        />
       ) : (
         <EmptyState
-          title={tonight ? 'Ingen aftensmad i dag' : 'Ugens plan mangler'}
+          title={tonight ? 'Ingen aftensmad hjemme i aften' : 'Ugens plan mangler'}
           body={
             tonight
-              ? 'Ingen spiser hjemme i aften ifølge planen.'
+              ? 'Planen siger, at I ikke spiser hjemme i aften.'
               : 'Lav ugens plan, så står dagens ret og tidsplanen her.'
           }
-          action={tonight ? undefined : { title: 'Lav ugens plan', onPress: () => router.navigate('/plan') }}
+          action={
+            tonight
+              ? canEdit && persons.length > 0
+                ? { title: 'Vælg en ret alligevel', onPress: () => router.push({ pathname: '/byt-ret', params: { uge: mondayOf(date), dag: date } }) }
+                : undefined
+              : { title: 'Lav ugens plan', onPress: () => router.navigate('/plan') }
+          }
         />
       )}
 
-      {dish && tonight && <RecipeCard key={dish.id} dishId={dish.id} dishName={dish.name} />}
+      {dish && tonight && !isLeftovers && (
+        <RecipeCard key={dish.id} dishId={dish.id} dishName={dish.name} recipeUrl={dish.recipe_url} />
+      )}
 
-      <ListGroup>
+      <ListGroup title="I køkkenet">
+        <ListRow
+          title="Lager"
+          value={pantry.length === 0 ? 'Tomt' : `${pantry.length} ${pantry.length === 1 ? 'vare' : 'varer'}${first.length > 0 ? ` · ${first.length} skal bruges snart` : ''}`}
+          onPress={() => router.push('/lager')}
+        />
         <ListRow
           title="Spisetid og påmindelse"
           value={`Kl. ${clock(dinner)} · ${reminder.on ? 'Påmindelse til' : 'Ingen påmindelse'}`}
