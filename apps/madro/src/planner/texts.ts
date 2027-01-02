@@ -1,4 +1,4 @@
-import type { OfferMatch, Person, ReasonCode } from '@/planner/engine';
+import type { OfferMatch, PantryFood, Person, ReasonCode } from '@/planner/engine';
 
 export const ALLERGENS = [
   ['jordnoedder', 'Jordnødder'],
@@ -45,6 +45,8 @@ function productName(product: string): string {
 const REASON_ORDER: ReasonCode[] = [
   'ingen_ret',
   'ingen_hjemme',
+  'oenske',
+  'brug_foerst',
   'tilbud',
   'billig',
   'travl_dag',
@@ -57,7 +59,13 @@ export function mainReason(codes: ReasonCode[]): ReasonCode | null {
   return REASON_ORDER.find((code) => codes.includes(code)) ?? null;
 }
 
-export function reasonText(code: ReasonCode, eaters: Person[], deal?: OfferMatch): string {
+export function reasonText(
+  code: ReasonCode,
+  eaters: Person[],
+  deal?: OfferMatch,
+  used?: PantryFood[],
+  wishers?: Person[],
+): string {
   switch (code) {
     case 'tilbud':
       return deal ? `${productName(deal.offer.product)} er på tilbud i ${deal.offer.store}` : 'Bruger en vare på tilbud';
@@ -83,5 +91,9 @@ export function reasonText(code: ReasonCode, eaters: Person[], deal?: OfferMatch
       return 'Ingen ret passer til alle hensyn';
     case 'kunne_lide':
       return 'I kunne lide den sidst';
+    case 'oenske':
+      return wishers && wishers.length > 0 ? `${names(wishers)} ønskede den` : 'Nogen ønskede den';
+    case 'brug_foerst':
+      return used && used.length > 0 ? `Bruger ${used.map((u) => u.name.toLowerCase()).join(' og ')}, som skal spises` : 'Bruger noget, der skal spises';
   }
 }

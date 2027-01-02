@@ -19,6 +19,7 @@ import { useMealPlan } from '@/hooks/use-meal-plan';
 import { today, type FamilyMember, type WeekPlan } from '@/lib/meal-plan';
 import { addDays, mondayOf } from '@/planner/engine';
 import { names, WEEKDAYS, WEEKDAYS_SHORT } from '@/planner/texts';
+import { ListGroup, ListRow } from '@/components/list-row';
 import { useHousehold } from '@/providers/household';
 import { CalendarSync } from '@/screens/calendar-sync';
 
@@ -36,7 +37,7 @@ export function Plan() {
   const { household } = useHousehold();
   const thisWeek = mondayOf(today());
   const [weekStart, setWeekStart] = useState(thisWeek);
-  const { persons, dishes, plan, loading, saving, error, budget, offers, cost, makePlan, agree, restore } =
+  const { persons, dishes, plan, loading, saving, error, budget, offers, pantry, wishes, cost, makePlan, agree, restore } =
     useMealPlan(weekStart);
   const date = today();
   // En ny plan for en uge, der allerede har en, skal bekræftes, og kan fortrydes bagefter.
@@ -192,6 +193,19 @@ export function Plan() {
         <Ring label="Henter planen" />
       ) : (
         <>
+          <ListGroup>
+            <ListRow
+              title="Familiens ønsker"
+              value={
+                wishes.length === 0
+                  ? 'Ingen har ønsket noget endnu'
+                  : `${wishes.length} ${wishes.length === 1 ? 'ret' : 'retter'} fra ${names(persons.filter((p) => wishes.some((w) => w.personId === p.id)))}`
+              }
+              accessibilityHint="Hver kan ønske tre retter til ugen"
+              onPress={() => router.push({ pathname: '/oensker', params: { uge: weekStart } })}
+            />
+          </ListGroup>
+
           {!plan && settings}
           {!plan && !canEdit && (
             <ThemedText themeColor="textSecondary">Der er ikke lavet et forslag til ugen endnu.</ThemedText>
@@ -235,6 +249,8 @@ export function Plan() {
                     }
                     art="plate"
                     offers={offers}
+                    pantry={pantry}
+                    wishes={wishes}
                   />
                 )}
               </>

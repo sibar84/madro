@@ -5,6 +5,8 @@ const messages: Record<string, string> = {
   last_owner: 'Du er den eneste ejer. Giv ejerskabet videre, før du forlader husstanden.',
   not_authenticated: 'Du er ikke logget ind længere. Log ind igen.',
   invalid_rating: 'Tomlen kunne ikke gemmes, fordi der ikke var aftensmad på planen den dag.',
+  too_many_wishes: 'Man kan ønske tre retter om ugen. Fjern et ønske for at vælge et andet.',
+  invalid_wish: 'Ønsket kunne ikke gemmes. Prøv igen.',
   invalid_plan: 'Planen kunne ikke gemmes, fordi en ret eller en person ikke findes længere. Lav planen igen.',
 };
 

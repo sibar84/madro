@@ -56,6 +56,19 @@ export async function fetchRatings(householdId: string): Promise<Rating[]> {
   return latestRatings(data as RatingRow[]);
 }
 
+/** Alle tomler fra en dato og frem, én række pr. person pr. dag. Til ugebrevet. */
+export async function fetchRatingRows(householdId: string, from: string): Promise<RatingRow[]> {
+  const { data, error } = await supabase
+    .from('meal_ratings')
+    .select('day, person_id, dish_id, rating')
+    .eq('household_id', householdId)
+    .gte('day', from)
+    .order('day', { ascending: false })
+    .limit(2000);
+  if (error) throw error;
+  return data as RatingRow[];
+}
+
 /** Tomlerne for én aftensmad, pr. person. */
 export async function fetchDayRatings(householdId: string, day: string): Promise<Record<string, 1 | -1>> {
   const { data, error } = await supabase

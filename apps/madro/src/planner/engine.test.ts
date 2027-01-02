@@ -12,6 +12,7 @@ import {
   dislikes,
   estimateCost,
   offersFor,
+  pantryFor,
   planCost,
   planWeek,
   portionPrice,
@@ -306,6 +307,62 @@ describe('tommel op og ned', () => {
     const monday = p[0].dishId!;
     const rated = planWeek({ ...input, ratings: [{ dishId: monday, personId: 'Barn', rating: -1 }] });
     assert.equal(rated[0].dishId, monday);
+  });
+});
+
+describe('brug først', () => {
+  const plan = planWeek(base({}));
+  const weekStart = base({}).weekStart;
+  const spinach = catalog.find((d) => d.ingredients.some((i) => /spinat/i.test(i)) && !plan.some((p) => p.dishId === d.id));
+
+  test('en vare, der skal bruges i dag, trækker en ret med varen frem', () => {
+    assert.ok(spinach, 'kataloget har en ret med spinat');
+    const p = planWeek(base({ pantry: [{ name: 'Spinat', expires_on: weekStart, place: 'koeleskab' }] }));
+    const used = p.filter((d) => d.reasons.includes('brug_foerst'));
+    assert.equal(used.length, 1, 'varen bruges én gang');
+    const dish = catalog.find((d) => d.id === used[0].dishId)!;
+    assert.ok(dish.ingredients.some((i) => /spinat/i.test(i)));
+  });
+
+  test('frost og varer uden dato tæller ikke', () => {
+    const d = spinach!;
+    assert.equal(pantryFor(d, [{ name: 'Spinat', expires_on: null }], weekStart).length, 0);
+    assert.equal(pantryFor(d, [{ name: 'Spinat', expires_on: weekStart, place: 'fryser' }], weekStart).length, 0);
+  });
+
+  test('en vare, der er udløbet før dagen eller holder længe, tæller ikke', () => {
+    const d = spinach!;
+    assert.equal(pantryFor(d, [{ name: 'Spinat', expires_on: '2000-01-01' }], weekStart).length, 0);
+    assert.equal(pantryFor(d, [{ name: 'Spinat', expires_on: '2999-01-01' }], weekStart).length, 0);
+  });
+});
+
+describe('familiens ønsker', () => {
+  const plan = planWeek(base({}));
+  const input = base({});
+  const month = Number(input.weekStart.slice(5, 7));
+  const fits = (d: Dish) => input.persons.every((p) => !cannotEat(p, d) && !dislikes(p, d));
+  const wished = catalog.find((d) => fits(d) && d.effort !== 'lang' && !plan.some((p) => p.dishId === d.id))!;
+  const outOfSeason = catalog.find((d) => fits(d) && d.effort !== 'lang' && !d.months.includes(month));
+
+  test('en ønsket ret kommer med i ugen, én gang, med begrundelsen "ønske"', () => {
+    const p = planWeek(base({ wishes: [{ dishId: wished.id, personId: 'Storebror' }] }));
+    const days = p.filter((d) => d.dishId === wished.id);
+    assert.equal(days.length, 1);
+    assert.ok(days[0].reasons.includes('oenske'));
+  });
+
+  test('en ret uden for sæsonen kommer med, når nogen ønsker den', () => {
+    if (!outOfSeason) return;
+    const p = planWeek(base({ wishes: [{ dishId: outOfSeason.id, personId: 'Mor' }] }));
+    assert.ok(p.some((d) => d.dishId === outOfSeason.id));
+  });
+
+  test('et ønske slår aldrig en allergi ved bordet', () => {
+    const blocked = catalog.find((d) => input.persons.some((p) => cannotEat(p, d)));
+    if (!blocked) return;
+    const p = planWeek(base({ wishes: [{ dishId: blocked.id, personId: 'Mor' }] }));
+    assert.ok(!p.some((d) => d.dishId === blocked.id));
   });
 });
 

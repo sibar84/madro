@@ -79,6 +79,8 @@ jobs:
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/lager.sql
       - name: Test aviser
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/aviser.sql
+      - name: Test ønsker
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/oensker.sql
       - name: Test noter på retter
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -o /dev/null -f supabase/tests/noter.sql
       - name: Startkataloget er bygget ud fra rettelisten

@@ -37,10 +37,14 @@ export function Today() {
   const tonight = meal.plan?.days.find((d) => d.date === date);
   const dish = tonight?.dishId ? meal.dishes.get(tonight.dishId) : undefined;
   const canEdit = household?.role === 'owner' || household?.role === 'adult';
-  const facts = tonight ? dayFacts(tonight, dish, meal.persons, meal.offers) : null;
+  const facts = tonight ? dayFacts(tonight, dish, meal.persons, meal.offers, meal.pantry, meal.wishes) : null;
   const wide = useWide();
   const dinner = household?.dinner_time;
   const effort = (dish?.effort ?? 'mellem') as Effort;
+
+  // Ugebrevet om ugen der gik står fremme fra mandag til onsdag.
+  const weekday = ((new Date(`${date}T12:00:00Z`).getUTCDay() + 6) % 7) + 1;
+  const letterDay = weekday <= 3;
 
   // Første skridt efter planen (få den anden voksne med) og tommelen for i går.
   // På brede skærme står de i højre spalte under aftenens knapper.
@@ -57,6 +61,15 @@ export function Today() {
         </ListGroup>
       )}
       <RateMeal dishes={meal.dishes} persons={meal.persons} />
+      {letterDay && (
+        <ListGroup>
+          <ListRow
+            title="Ugebrevet"
+            value="Ugen der gik: favoritten, tomlerne og hvad maden kostede"
+            onPress={() => router.push('/ugebrev')}
+          />
+        </ListGroup>
+      )}
     </>
   );
 

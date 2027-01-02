@@ -7,6 +7,9 @@ import { errorText } from '@/lib/errors';
 import { fetchRatings } from '@/lib/household';
 import { refreshStaleFlyers } from '@/lib/flyers';
 import { fetchOffers } from '@/lib/offers';
+import { fetchPantry } from '@/lib/pantry';
+import { fetchWishes, setWish } from '@/lib/wishes';
+import type { PantryItem } from '@/pantry/pantry';
 import {
   agreeWeekPlan,
   fetchDishes,
@@ -30,6 +33,7 @@ import {
   type PlanInput,
   type Rating,
   type SwapOption,
+  type Wish,
 } from '@/planner/engine';
 import { useHousehold } from '@/providers/household';
 import { useSession } from '@/providers/session';
@@ -45,6 +49,12 @@ type MealPlanState = {
   budget: number | null;
   /** Tilbud, der gælder en dag i ugen. */
   offers: Offer[];
+  /** Det, der er i huset. Planen bruger det, der snart skal spises. */
+  pantry: PantryItem[];
+  /** Familiens ønsker til ugen. */
+  wishes: Wish[];
+  /** Ønsker eller fjerner et ønske. Returnerer en fejltekst eller null. */
+  toggleWish: (personId: string, dishId: string) => Promise<string | null>;
   /** Anslået pris for ugens aftensmad. Null uden plan. */
   cost: number | null;
   /** Laver og gemmer en ny plan for ugen. Den er et forslag, til familien siger ja. */
@@ -73,6 +83,8 @@ export function useMealPlan(weekStart: string): MealPlanState {
   const [ratings, setRatings] = useState<Rating[]>([]);
   const [budget, setBudget] = useState<number | null>(null);
   const [offers, setOffers] = useState<Offer[]>([]);
+  const [pantry, setPantry] = useState<PantryItem[]>([]);
+  const [wishes, setWishes] = useState<Wish[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -94,8 +106,12 @@ export function useMealPlan(weekStart: string): MealPlanState {
         household?.food_budget == null ? Promise.resolve([]) : fetchReceipts(householdId).catch(() => null),
         // Uden tilbud laves planen bare uden.
         fetchOffers(weekStart, addDays(weekStart, 6)).catch(() => []),
+        // Uden lageret laves planen bare uden "brug først".
+        fetchPantry(householdId).catch(() => []),
+        // Uden ønsker laves planen bare uden.
+        fetchWishes(householdId, weekStart).catch(() => []),
       ])
-        .then(([p, d, w, r, t, receipts, o]) => {
+        .then(([p, d, w, r, t, receipts, o, pa, wi]) => {
           if (!current) return;
           setPersons(p);
           setDishes(new Map(d.map((dish) => [dish.id, dish])));
@@ -103,6 +119,8 @@ export function useMealPlan(weekStart: string): MealPlanState {
           setRecent(r);
           setRatings(t);
           setOffers(o);
+          setPantry(pa);
+          setWishes(wi);
           setBudget(
             receipts === null
               ? null
@@ -142,9 +160,11 @@ export function useMealPlan(weekStart: string): MealPlanState {
       ratings,
       weeklyBudget: budget,
       offers,
+      pantry,
+      wishes,
       seed,
     }),
-    [weekStart, dishes, persons, recent, ratings, budget, offers],
+    [weekStart, dishes, persons, recent, ratings, budget, offers, pantry, wishes],
   );
 
   const save = useCallback(
@@ -256,6 +276,23 @@ export function useMealPlan(weekStart: string): MealPlanState {
     [householdId, weekStart, save],
   );
 
+  const toggleWish = useCallback(
+    async (personId: string, dishId: string): Promise<string | null> => {
+      if (!householdId) return null;
+      const on = !wishes.some((w) => w.personId === personId && w.dishId === dishId);
+      const before = wishes;
+      setWishes(on ? [...wishes, { personId, dishId }] : wishes.filter((w) => !(w.personId === personId && w.dishId === dishId)));
+      try {
+        await setWish(householdId, weekStart, personId, dishId, on);
+        return null;
+      } catch (e) {
+        setWishes(before);
+        return errorText(e);
+      }
+    },
+    [householdId, weekStart, wishes],
+  );
+
   const cost = plan && dishes.size > 0 ? planCost(input(plan.busyDays, ''), plan.days).total : null;
 
   return {
@@ -267,6 +304,9 @@ export function useMealPlan(weekStart: string): MealPlanState {
     error,
     budget,
     offers,
+    pantry,
+    wishes,
+    toggleWish,
     cost,
     makePlan,
     swap,

@@ -17,7 +17,7 @@ import { useMealPlan } from '@/hooks/use-meal-plan';
 import { useReminders } from '@/hooks/use-reminders';
 import { today } from '@/lib/meal-plan';
 import { clock, COOK_MINUTES, shortTime, startTime } from '@/kitchen/timing';
-import { mondayOf } from '@/planner/engine';
+import { dishFit, mondayOf, pantryFor } from '@/planner/engine';
 import { RecipeCard } from '@/screens/recipe-card';
 import { names } from '@/planner/texts';
 import { fetchPantry } from '@/lib/pantry';
@@ -30,7 +30,9 @@ export function Kitchen() {
   const router = useRouter();
   const { household } = useHousehold();
   const date = today();
-  const { plan, dishes, persons, loading } = useMealPlan(mondayOf(date));
+  const { plan, dishes, persons, loading, saving, choose } = useMealPlan(mondayOf(date));
+  const canEdit = household?.role === 'owner' || household?.role === 'adult';
+  const [chosen, setChosen] = useState<string | null>(null);
   const reminder = useReminders();
   const [pantry, setPantry] = useState<PantryItem[]>([]);
   const loadPantry = useCallback(() => {
@@ -43,6 +45,22 @@ export function Kitchen() {
   const tonight = plan?.days.find((d) => d.date === date);
   const dish = tonight?.dishId ? dishes.get(tonight.dishId) : undefined;
   const eaters = persons.filter((p) => tonight?.eaters.includes(p.id));
+
+  // Bruger aftenens ret ikke det, der skal spises, foreslås en ret, der gør, og som alle ved bordet kan spise.
+  const tonightUses = dish ? pantryFor(dish, first, date) : [];
+  const idea =
+    canEdit && tonight && eaters.length > 0 && first.length > 0 && tonightUses.length === 0
+      ? [...dishes.values()]
+          .filter((d) => dishFit(d, eaters).allergic.length === 0)
+          .map((d) => ({ dish: d, uses: pantryFor(d, first, date) }))
+          .filter((x) => x.uses.length > 0)
+          .sort((a, b) => b.uses.length - a.uses.length || a.dish.name.localeCompare(b.dish.name))[0]
+      : undefined;
+
+  async function applyIdea() {
+    if (!idea) return;
+    if (await choose(date, idea.dish.id)) setChosen(idea.dish.name);
+  }
 
   return (
     <Screen tabs>
@@ -68,6 +86,32 @@ export function Kitchen() {
             {pantry.length > 0
               ? 'Intet i køleskabet skal bruges de næste dage.'
               : 'Skriv, hvad I har i køleskabet, så får I besked om det, der skal bruges, før det bliver for gammelt.'}
+          </ThemedText>
+        )}
+        {idea && (
+          <ThemedView type="card" style={[styles.card, styles.dishRow]}>
+            <Plate dish={idea.dish.name} size={56} />
+            <View style={styles.grow}>
+              <ThemedText type="cap" themeColor="textSecondary">
+                Forslag til i aften
+              </ThemedText>
+              <ThemedText type="head">{idea.dish.name}</ThemedText>
+              <ThemedText type="sub" themeColor="textSecondary">
+                Bruger {idea.uses.map((u) => u.name.toLowerCase()).join(' og ')}
+              </ThemedText>
+              <Button
+                title="Lav den i aften"
+                variant="secondary"
+                onPress={applyIdea}
+                loading={saving}
+                accessibilityHint={`Bytter aftenens ret${dish ? `, ${dish.name},` : ''} ud med ${idea.dish.name}`}
+              />
+            </View>
+          </ThemedView>
+        )}
+        {chosen && (
+          <ThemedText type="sub" accessibilityLiveRegion="polite">
+            {chosen} er sat på i aften.
           </ThemedText>
         )}
         <Button title={pantry.length > 0 ? 'Se alt i huset' : 'Skriv, hvad I har'} variant="secondary" onPress={() => router.navigate('/lager')} />

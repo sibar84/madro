@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { errorText } from '@/lib/errors';
-import { fetchDishes, fetchWeekPlan, type CatalogDish, type WeekPlan } from '@/lib/meal-plan';
+import { fetchDishes, fetchPersons, fetchWeekPlan, type CatalogDish, type WeekPlan } from '@/lib/meal-plan';
+import { portionWeight } from '@/planner/engine';
 import { fetchShoppingItems, fetchStaples, sendOp, syncShoppingList } from '@/lib/shopping';
 import { supabase } from '@/lib/supabase';
 import { buildList, categoryOf } from '@/shopping/list';
@@ -133,15 +134,21 @@ export function useShoppingList(weekStart: string): ShoppingListState {
       if (!householdId) return;
       let current = true;
       setLoading(true);
-      Promise.all([fetchWeekPlan(householdId, weekStart), fetchDishes(), fetchStaples(householdId)])
-        .then(async ([p, d, staples]) => {
+      Promise.all([fetchWeekPlan(householdId, weekStart), fetchDishes(), fetchStaples(householdId), fetchPersons(householdId)])
+        .then(async ([p, d, staples, persons]) => {
           if (!current) return;
           const byId = new Map(d.map((dish) => [dish.id, dish]));
           setPlan(p);
           setDishes(byId);
           const days = (p?.days ?? []).flatMap((day) => {
             const dish = day.dishId ? byId.get(day.dishId) : undefined;
-            return dish ? [{ weekday: day.weekday, ingredients: dish.ingredients }] : [];
+            if (!dish) return [];
+            // Portioner ud fra dem, der spiser med, så varerne får en omtrentlig mængde.
+            const year = Number(day.date.slice(0, 4));
+            const portions = persons
+              .filter((person) => day.eaters.includes(person.id))
+              .reduce((sum, person) => sum + portionWeight(person, year), 0);
+            return [{ weekday: day.weekday, ingredients: dish.ingredients, portions: portions || undefined }];
           });
           await syncShoppingList(householdId, weekStart, buildList(days, staples));
           setError(null);

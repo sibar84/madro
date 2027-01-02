@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, Share, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
@@ -19,7 +19,7 @@ import { useShoppingList } from '@/hooks/use-shopping-list';
 import { today } from '@/lib/meal-plan';
 import { addDays, mondayOf } from '@/planner/engine';
 import { useHousehold } from '@/providers/household';
-import { byAisle, CATEGORIES, isMainIngredient, keyOf, substituteFor } from '@/shopping/list';
+import { byAisle, CATEGORIES, isMainIngredient, keyOf, listAsText, substituteFor } from '@/shopping/list';
 
 /** Ugens indkøbsliste, sorteret så I går gennem butikken én gang. */
 export function Shopping() {
@@ -29,6 +29,8 @@ export function Shopping() {
   const [weekStart, setWeekStart] = useState(thisWeek);
   const { items, plan, dishes, loading, offline, pending, error, add, update } = useShoppingList(weekStart);
   const [newItem, setNewItem] = useState('');
+  const [sent, setSent] = useState<string | null>(null);
+  const [filled, setFilled] = useState<string[] | null>(null);
   const canEditStaples = household?.role === 'owner' || household?.role === 'adult';
 
   const visible = items.filter((i) => !i.removed_at);
@@ -44,6 +46,38 @@ export function Shopping() {
     plannedDishes.some(
       (dish) => isMainIngredient(name, dish.main_protein) && dish.ingredients.some((i) => keyOf(i) === keyOf(name)),
     );
+
+  /** Hele listen i ét tryk: del den med en besked, en netbutik eller den, der handler. */
+  async function sendList() {
+    const message = listAsText(toBuy, weekStart === thisWeek ? 'Indkøb til denne uge' : 'Indkøb til næste uge');
+    try {
+      await Share.share({ message });
+      setSent(null);
+    } catch {
+      // Browsere uden deling: så kopieres listen i stedet.
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+        try {
+          await navigator.clipboard.writeText(message);
+          setSent('Listen er kopieret. Sæt den ind i en besked eller hos netbutikken.');
+          return;
+        } catch {}
+      }
+      setSent('Listen kunne ikke deles herfra. Prøv igen.');
+    }
+  }
+
+  /** Når varerne er bestilt online, kommer de i kurven med ét tryk. Kan fortrydes. */
+  function fillBasket() {
+    const now = new Date().toISOString();
+    const ids = toBuy.map((i) => i.id);
+    ids.forEach((id) => update(id, { checked_at: now }));
+    setFilled(ids);
+  }
+
+  function undoFill() {
+    filled?.forEach((id) => update(id, { checked_at: null }));
+    setFilled(null);
+  }
 
   function onAdd() {
     add(newItem);
@@ -96,6 +130,32 @@ export function Shopping() {
                 : `${inBasket.length} af ${visible.length} er i kurven`}
             </ThemedText>
           </View>
+        </View>
+      )}
+
+      {toBuy.length > 0 && (
+        <View style={styles.oneTap}>
+          <ThemedText type="sub" themeColor="textSecondary">
+            Handler I på nettet, eller handler en anden? Send hele listen i ét tryk, og sæt alt i kurven, når det er
+            bestilt.
+          </ThemedText>
+          <View style={styles.links}>
+            <Button title="Send hele listen" onPress={sendList} style={styles.link} />
+            <Button title="Alt er bestilt" variant="secondary" onPress={fillBasket} style={styles.link} />
+          </View>
+        </View>
+      )}
+      {sent && (
+        <ThemedText type="sub" themeColor="textSecondary" accessibilityLiveRegion="polite">
+          {sent}
+        </ThemedText>
+      )}
+      {filled && filled.length > 0 && (
+        <View style={styles.undo}>
+          <ThemedText type="sub" style={styles.grow} accessibilityLiveRegion="polite">
+            {filled.length === 1 ? 'Varen er sat i kurven.' : `${filled.length} varer er sat i kurven.`}
+          </ThemedText>
+          <Button title="Fortryd" variant="secondary" onPress={undoFill} />
         </View>
       )}
 
@@ -183,6 +243,14 @@ const styles = StyleSheet.create({
   },
   grow: {
     flex: 1,
+  },
+  oneTap: {
+    gap: Spacing.two,
+  },
+  undo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
   },
   section: {
     gap: Spacing.two,
