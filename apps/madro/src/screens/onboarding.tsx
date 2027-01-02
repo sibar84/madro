@@ -80,7 +80,7 @@ export function Onboarding({ initialToken }: { initialToken?: string }) {
   // Man kan indsætte koden, linket eller hele beskeden. Koden findes i teksten.
   const foundToken = findInvitationToken(token);
   const tokenHint =
-    token.trim() && !foundToken ? 'Madro kan ikke finde en invitation i teksten. Kopiér hele beskeden eller linket igen.' : null;
+    token.trim() && !foundToken ? 'Der er ingen invitation i teksten. Kopiér hele beskeden eller linket igen.' : null;
 
   const question: Record<Step, string> = {
     name: 'Hej. Hvad hedder du?',
@@ -146,7 +146,7 @@ export function Onboarding({ initialToken }: { initialToken?: string }) {
         missed.push(child.name);
       }
     }
-    if (missed.length) setWarning(`Madro kunne ikke gemme ${missed.join(' og ')}. Du kan tilføje det under Husstand.`);
+    if (missed.length) setWarning(`Vi kunne ikke gemme ${missed.join(' og ')}. Du kan tilføje det under Husstand.`);
     setBusy(false);
     setDone(true);
   }
@@ -194,7 +194,7 @@ export function Onboarding({ initialToken }: { initialToken?: string }) {
             )}
             <ThemedText themeColor="textSecondary">
               {mode === 'create'
-                ? `${householdName.trim()} er oprettet. Nu lægger Madro jeres første uge, og bagefter kan du invitere den anden voksne.`
+                ? `${householdName.trim()} er oprettet. Nu kommer forslaget til jeres første uge, og bagefter kan du invitere den anden voksne.`
                 : 'Du er med i husstanden og ser den samme plan og indkøbsliste som resten.'}
             </ThemedText>
             {warning && <Notice tone="info">{warning}</Notice>}
@@ -253,7 +253,7 @@ export function Onboarding({ initialToken }: { initialToken?: string }) {
                   ))}
                 </ChipRow>
                 <ThemedText type="sub" themeColor="textSecondary">
-                  Madro siger til, når det er tid at gå i gang. Fredag og weekend kan I rette senere.
+                  I får besked, når det er tid at gå i gang. Fredag og weekend kan I rette senere.
                 </ThemedText>
               </>
             )}

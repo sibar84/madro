@@ -85,7 +85,7 @@ export function Kitchen() {
           <ThemedText themeColor="textSecondary">
             {pantry.length > 0
               ? 'Intet i køleskabet skal bruges de næste dage.'
-              : 'Skriv, hvad I har i køleskabet, så minder Madro jer om det, der skal bruges, før det bliver for gammelt.'}
+              : 'Skriv, hvad I har i køleskabet, så får I besked om det, der skal bruges, før det bliver for gammelt.'}
           </ThemedText>
         )}
         {idea && (

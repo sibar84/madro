@@ -37,6 +37,28 @@ function productName(product: string): string {
  * Begrundelsen som en kort sætning. eaters er dem, der spiser med den dag.
  * deal er det bedste tilbud, der passer til retten, hvis der er et.
  */
+/**
+ * Den ene grund, der er værd at nævne. Grunde, som gælder for næsten alle dage
+ * (sæson, afveksling, børnevenlig, hensyn, som allergilinjen allerede viser),
+ * nævnes ikke. Rækkefølgen er det, familien helst vil vide først.
+ */
+const REASON_ORDER: ReasonCode[] = [
+  'ingen_ret',
+  'ingen_hjemme',
+  'oenske',
+  'brug_foerst',
+  'tilbud',
+  'billig',
+  'travl_dag',
+  'kunne_lide',
+  'boernefavorit',
+  'weekend_tid',
+];
+
+export function mainReason(codes: ReasonCode[]): ReasonCode | null {
+  return REASON_ORDER.find((code) => codes.includes(code)) ?? null;
+}
+
 export function reasonText(
   code: ReasonCode,
   eaters: Person[],

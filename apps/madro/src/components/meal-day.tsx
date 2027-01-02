@@ -3,6 +3,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { DaySlice, Plate, PlateBand } from '@/components/brand/snit';
 import { Button } from '@/components/button';
+import { FamilyNote } from '@/components/family-note';
 import { AllergyLine } from '@/components/allergy-line';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -11,7 +12,7 @@ import type { CatalogDish, FamilyMember } from '@/lib/meal-plan';
 import { offersFor, pantryFor, type Offer, type PantryFood, type PlannedDay, type Wish } from '@/planner/engine';
 import { allergyText } from '@/household/people';
 import { useTheme } from '@/hooks/use-theme';
-import { names, reasonText } from '@/planner/texts';
+import { mainReason, names, reasonText } from '@/planner/texts';
 
 type MealDayProps = {
   label: string;
@@ -73,9 +74,10 @@ export function dayFacts(
   const deal = dish ? offersFor(dish, offers, day.date)[0] : undefined;
   const used = dish ? pantryFor(dish, pantry, day.date) : [];
   const wishers = dish ? eaters.filter((p) => wishes.some((w) => w.dishId === dish.id && w.personId === p.id)) : [];
-  const reasons = day.reasons.map((r) => reasonText(r, eaters, deal, used, wishers)).filter(Boolean);
+  const main = mainReason(day.reasons);
+  const reason = main ? reasonText(main, eaters, deal, used, wishers) : null;
   const allergy = dish ? allergyLine(dish, eaters) : null;
-  return { eaters, missing, reasons, allergy };
+  return { eaters, missing, reason, allergy };
 }
 
 /** Én dags aftensmad med begrundelser, hvem der spiser med, og knapper til at bytte og se opskriften. */
@@ -97,7 +99,7 @@ export function MealDay({
   // På smalle telefoner (320 pt) giver en mindre tallerken retten plads til at stå på få linjer.
   const { width } = useWindowDimensions();
   const plateSize = width < 380 ? 72 : 112;
-  const { eaters, missing, reasons, allergy } = dayFacts(day, dish, persons, offers, pantry, wishes);
+  const { eaters, missing, reason, allergy } = dayFacts(day, dish, persons, offers, pantry, wishes);
   const title = dish?.name ?? (day.dishId ? 'Retten findes ikke længere' : 'Ingen aftensmad');
 
   return (
@@ -131,11 +133,11 @@ export function MealDay({
         </>
       )}
 
-      {reasons.length > 0 && (
+      {reason ? (
         <ThemedText type="sub" themeColor="textSecondary">
-          {reasons.join(' · ')}
+          {reason}
         </ThemedText>
-      )}
+      ) : null}
       {allergy && (
         <AllergyLine safe={allergy.safe} text={allergy.text} />
       )}
@@ -145,6 +147,7 @@ export function MealDay({
         </ThemedText>
       )}
       {dish?.note ? <ThemedText type="sub">{dish.note}</ThemedText> : null}
+      {dish && <FamilyNote key={dish.id} dishId={dish.id} />}
 
       {!past && (onSwap || dish?.recipe_url) && (
         <View style={styles.actions}>

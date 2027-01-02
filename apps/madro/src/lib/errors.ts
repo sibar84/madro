@@ -18,6 +18,17 @@ const authCodes: Record<string, string> = {
   email_address_invalid: 'E-mailadressen ser ikke rigtig ud.',
   email_address_not_authorized: 'Vi kan ikke sende mail til den adresse endnu.',
   signup_disabled: 'Der kan ikke oprettes nye brugere lige nu.',
+  invalid_credentials:
+    'E-mail eller adgangskode passer ikke. Har du hidtil logget ind med en kode på mail, så vælg "Glemt adgangskode" for at lave en.',
+  email_not_confirmed: 'Du mangler at bekræfte din e-mail med koden, vi sendte.',
+  weak_password: 'Adgangskoden er for svag. Brug mindst 8 tegn, gerne et par ord, man ikke lige gætter.',
+  same_password: 'Den nye adgangskode skal være en anden end den gamle.',
+  user_already_exists: 'Der er allerede en konto med den e-mail. Log ind i stedet.',
+  email_exists: 'Der er allerede en konto med den e-mail. Log ind i stedet.',
+  provider_disabled: 'Login med Google er ikke slået til endnu.',
+  access_denied: 'Login med Google blev afbrudt. Prøv igen, eller brug din e-mail.',
+  bad_oauth_callback: 'Login med Google gik galt. Prøv igen, eller brug din e-mail.',
+  bad_oauth_state: 'Login med Google gik galt. Prøv igen, eller brug din e-mail.',
 };
 
 export function errorText(error: unknown) {

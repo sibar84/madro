@@ -96,7 +96,7 @@ export function ShoppingRow({ item, onChange, substitute, onSwapDish }: Shopping
           {onSwapDish && <Button title="Byt retten" variant="secondary" onPress={onSwapDish} style={styles.action} />}
           {!substitute && !onSwapDish && (
             <ThemedText type="foot" themeColor="textSecondary">
-              Madro kender ikke en erstatning. Spring den over, eller køb noget andet.
+              Ingen oplagt erstatning. Spring den over, eller køb noget andet.
             </ThemedText>
           )}
         </View>

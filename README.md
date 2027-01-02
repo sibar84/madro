@@ -43,15 +43,18 @@ Ud fra planen kommer en indkøbsliste sorteret efter butikkens gange, en kogegui
 
 ## Status
 
-Madro er på konceptstadiet. Repositoriet rummer:
+Madro er i udvikling, og version 1 kører som app og på web (`/app/`). Repositoriet rummer:
 
-| Del | Version | Beskrivelse |
-|---|---|---|
-| Prototype | v16 | Klikbar hi-fi-prototype i én HTML-fil med 40+ skærme, lys og mørk tilstand og fuldt bevægelsessprog |
-| Pitch | v16 | Præsentation af problem, løsning, målgruppe, forretningsmodel, roadmap og bevægelsessprog |
-| Brand | 1.0 | Endeligt logo i alle varianter, farvepalet og typografi |
+| Del | Beskrivelse |
+|---|---|
+| App | `apps/madro` (Expo til iPhone, Android og web) og `supabase` (database og Edge Functions) |
+| Prototype | Klikbar hi-fi-prototype i én HTML-fil med 40+ skærme. Den viser også det, der kommer senere |
+| Pitch | Problem, løsning, målgruppe, forretningsmodel og roadmap. Skærme, der ikke er i appen endnu, er mærket "Senere" |
+| Brand | Endeligt logo i alle varianter, farvepalet og typografi |
 
-Version 1 er under udvikling i `apps/madro` (Expo) og `supabase` (database). Fase 0 er fundamentet: login med kode på mail, husstand med invitationer, rækkesikkerhed og de fem faner. Al data i prototypen er stadig eksempeldata.
+Appen kan i dag: login med kode på mail, husstand med invitation og roller, "Hjemme hos os" med allergier, smag og dage pr. person, ugens plan som forslag familien siger ja til (regelmotor med budget, tilbud, travle dage fra kalenderen og lager), Byt ret, indkøbsliste der virker uden net, faste varer, opskrifter fra links og Lav mad trin for trin, påmindelse om at gå i gang, madbudget, kvitteringer og tommel efter maden. Sletning af konto og husstand findes under Din konto.
+
+Tilbage før en familietest: en rigtig mailudbyder til login-koder. Engelsk, flere butikker og alt markeret "Senere" i pitchen er ikke bygget.
 
 ## Kom i gang
 
