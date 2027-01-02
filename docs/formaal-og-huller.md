@@ -13,7 +13,7 @@ hvem der spiser med, finder en opskrift til hver ret og laver indkøbslisten.
 | Travle dage fra kalenderen | Bygget (iCal-link) | Uændret |
 | Budget og kvitteringer | Bygget | Uændret |
 | Plan klar fredag kl. 07 uden at nogen trykker | Planen laves, når man åbner appen | Mangler: kræver et planlagt job på serveren |
-| Opskrift ud fra tilbudsvaren ("kyllingebryst er billigt, hvad laver vi?") | Mangler | Mangler: næste skridt, bygges på opskriftsfundet |
+| Opskrift ud fra tilbudsvaren ("kyllingebryst er billigt, hvad laver vi?") | Mangler | Tilbud-skærmen finder retter til ugens kød og fisk. Ét tryk lægger retten i familiens retter med opskrift, allergener og tid, så planen kan vælge den |
 | Mængder og priser pr. vare på listen | Mangler (kataloget har ingen mængder) | Mangler |
 
 ## Det, der stadig kræver en beslutning

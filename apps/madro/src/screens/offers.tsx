@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { Chip, ChipRow } from '@/components/chip';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
+import { OfferDishes } from '@/screens/offer-dishes';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -260,6 +261,8 @@ export function Offers() {
           </ThemedText>
         )}
       </ThemedView>
+
+      {canEdit && household && <OfferDishes householdId={household.id} offers={offers} />}
 
       {canEdit && (
         <ThemedView type="card" style={styles.card}>
