@@ -45,6 +45,25 @@ export async function saveRecipe(householdId: string, dishId: string, url: strin
   if (error) throw error;
 }
 
+/**
+ * Opskriften til retten, hentet fra rettens eget link, hvis den ikke er gemt endnu.
+ * Linket er rettens eget, så opskriften gemmes med det samme.
+ */
+export async function recipeFromDishLink(householdId: string, dishId: string, url: string): Promise<SavedRecipe> {
+  const recipe = await importRecipe(householdId, url);
+  await saveRecipe(householdId, dishId, url, recipe);
+  const saved = await fetchRecipe(householdId, dishId);
+  if (!saved) throw new Error('Opskriften blev ikke gemt. Prøv igen.');
+  return saved;
+}
+
+/** "arla.dk" fra "https://www.arla.dk/opskrifter/...". */
+export function siteOf(url: string): string {
+  // React Native har ikke et fuldt URL-objekt, så værten findes med et regulært udtryk.
+  const host = /^https?:\/\/([^/?#]+)/i.exec(url.trim())?.[1];
+  return host ? host.replace(/^www\./i, '').toLowerCase() : url;
+}
+
 export async function deleteRecipe(id: string): Promise<void> {
   const { error } = await supabase.from('recipes').delete().eq('id', id);
   if (error) throw error;

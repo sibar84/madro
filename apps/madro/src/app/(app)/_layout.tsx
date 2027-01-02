@@ -76,6 +76,7 @@ function HouseholdNavigator() {
         <Stack.Screen name="faste-varer" options={{ ...page, title: 'Faste varer' }} />
         <Stack.Screen name="tilbud" options={{ ...page, title: 'Tilbud' }} />
         <Stack.Screen name="oensker" options={{ ...page, title: 'Ønsker' }} />
+        <Stack.Screen name="favoritter" options={{ ...page, title: 'Favoritter' }} />
         <Stack.Screen name="ugebrev" options={{ ...page, title: 'Ugebrevet' }} />
       </Stack.Protected>
       {/* Uden for vagterne, så man også kan slette sin konto før og efter en husstand. */}

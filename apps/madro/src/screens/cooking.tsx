@@ -1,4 +1,5 @@
 import { useKeepAwake } from 'expo-keep-awake';
+import * as WebBrowser from 'expo-web-browser';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -26,9 +27,8 @@ import { ThemedText } from '@/components/themed-text';
 import { Colors, Ease, Fonts, Motion, Radius, Spacing } from '@/constants/theme';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { useMealPlan } from '@/hooks/use-meal-plan';
-import { errorText } from '@/lib/errors';
 import { today } from '@/lib/meal-plan';
-import { fetchRecipe, type SavedRecipe } from '@/lib/recipes';
+import { fetchRecipe, importError, recipeFromDishLink, siteOf, type SavedRecipe } from '@/lib/recipes';
 import { formatTimer, remainingSeconds, spoken, voiceCommand, type VoiceCommand } from '@/kitchen/cooking';
 import { mondayOf } from '@/planner/engine';
 import { useHousehold } from '@/providers/household';
@@ -52,33 +52,69 @@ export function Cooking() {
   const [recipe, setRecipe] = useState<SavedRecipe | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Når retten ikke har en gemt opskrift, men har sit eget link, hentes opskriften derfra.
+  const [importing, setImporting] = useState(false);
+  const recipeUrl = dish?.recipe_url ?? null;
 
   useKeepAwake(undefined, { suppressDeactivateWarnings: true });
 
   useEffect(() => {
     if (planLoading || !household || !dishId) return;
-    fetchRecipe(household.id, dishId)
-      .then(setRecipe)
-      .catch((e) => setError(errorText(e)))
-      .finally(() => setLoaded(true));
-  }, [household, dishId, planLoading]);
+    let current = true;
+    (async () => {
+      try {
+        const saved = await fetchRecipe(household.id, dishId);
+        if (saved || !recipeUrl) {
+          if (current) setRecipe(saved);
+          return;
+        }
+        if (current) setImporting(true);
+        const fetched = await recipeFromDishLink(household.id, dishId, recipeUrl);
+        if (current) setRecipe(fetched);
+      } catch (e) {
+        if (current) setError(await importError(e));
+      } finally {
+        if (current) {
+          setImporting(false);
+          setLoaded(true);
+        }
+      }
+    })();
+    return () => {
+      current = false;
+    };
+  }, [household, dishId, planLoading, recipeUrl]);
 
   const waiting = planLoading || (!!household && !!dishId && !loaded);
   if (waiting)
     return (
       <View style={[styles.fill, styles.centered, { backgroundColor: C.background }]}>
         <StatusBar style="light" />
-        <Ring label="Henter opskriften" />
+        <Ring label={importing && recipeUrl ? `Henter opskriften fra ${siteOf(recipeUrl)}` : 'Henter opskriften'} />
       </View>
     );
 
+  if (!dishId) {
+    return (
+      <Screen title="Ingen aftensmad i dag">
+        <ThemedText themeColor="textSecondary">Der står ingen ret på planen i dag.</ThemedText>
+        <Button title="Gå til Plan" variant="secondary" onPress={() => router.navigate('/plan')} />
+      </Screen>
+    );
+  }
+
   if (!recipe || recipe.steps.length === 0) {
     return (
-      <Screen title="Ingen opskrift">
+      <Screen title={dish ? dish.name : 'Ingen opskrift'}>
         <ThemedText themeColor="textSecondary">
-          {error ?? 'Dagens ret har ingen gemt opskrift endnu. Hent den fra et link under Køkken.'}
+          {error
+            ? `${error}${recipeUrl ? ' Du kan stadig åbne opskriften i browseren.' : ''}`
+            : 'Retten har ingen opskrift endnu. Under Køkken kan du vælge én af Madros forslag eller sætte jeres eget link ind.'}
         </ThemedText>
-        {!error && <Button title="Gå til Køkken" variant="secondary" onPress={() => router.navigate('/kokken')} />}
+        {recipeUrl && (
+          <Button title="Se opskriften i browseren" onPress={() => WebBrowser.openBrowserAsync(recipeUrl)} />
+        )}
+        <Button title="Gå til Køkken" variant="secondary" onPress={() => router.navigate('/kokken')} />
       </Screen>
     );
   }

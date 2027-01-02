@@ -9,7 +9,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import type { CatalogDish, FamilyMember } from '@/lib/meal-plan';
-import { offersFor, pantryFor, type Offer, type PantryFood, type PlannedDay, type Wish } from '@/planner/engine';
+import { eatersOnDay, offersFor, pantryFor, type Offer, type PantryFood, type PlannedDay, type Wish } from '@/planner/engine';
 import { allergyText } from '@/household/people';
 import { useTheme } from '@/hooks/use-theme';
 import { mainReason, names, reasonText } from '@/planner/texts';
@@ -27,6 +27,8 @@ type MealDayProps = {
   wishes?: Wish[];
   onSwap?: () => void;
   swapping?: boolean;
+  /** Dagen efter spises der rester af retten, så den laves i dobbelt portion. */
+  double?: boolean;
   /** Dagen i dag: kortet får en tydelig kant. */
   highlight?: boolean;
   /** En dag, der er gået: dæmpet og uden knapper. */
@@ -91,6 +93,7 @@ export function MealDay({
   wishes = [],
   onSwap,
   swapping,
+  double,
   highlight,
   past,
   art,
@@ -100,7 +103,9 @@ export function MealDay({
   const { width } = useWindowDimensions();
   const plateSize = width < 380 ? 72 : 112;
   const { eaters, missing, reason, allergy } = dayFacts(day, dish, persons, offers, pantry, wishes);
-  const title = dish?.name ?? (day.dishId ? 'Retten findes ikke længere' : 'Ingen aftensmad');
+  const title = dish?.name ?? (day.dishId ? 'Retten findes ikke længere' : 'Ingen aftensmad hjemme');
+  // Dem, der plejer at spise med på ugedagen. Står dagen tom, kan de stadig vælge en ret.
+  const home = eatersOnDay(persons, day.weekday);
 
   return (
     <ThemedView
@@ -133,7 +138,7 @@ export function MealDay({
         </>
       )}
 
-      {reason ? (
+      {reason && dish ? (
         <ThemedText type="sub" themeColor="textSecondary">
           {reason}
         </ThemedText>
@@ -146,13 +151,21 @@ export function MealDay({
           Uden {names(missing)}
         </ThemedText>
       )}
+      {dish && double && <ThemedText type="sub">Lav dobbelt portion. Dagen efter spiser I resterne.</ThemedText>}
       {dish?.note ? <ThemedText type="sub">{dish.note}</ThemedText> : null}
       {dish && <FamilyNote key={dish.id} dishId={dish.id} />}
 
       {!past && (onSwap || dish?.recipe_url) && (
         <View style={styles.actions}>
-          {onSwap && eaters.length > 0 && (
-            <Button title="Byt ret" variant="secondary" onPress={onSwap} loading={swapping} style={styles.action} />
+          {onSwap && (eaters.length > 0 || (!dish && home.length > 0)) && (
+            <Button
+              title={dish ? 'Byt ret' : 'Vælg en ret'}
+              accessibilityHint={dish ? 'Byt retten, spis rester eller spis ude' : undefined}
+              variant="secondary"
+              onPress={onSwap}
+              loading={swapping}
+              style={styles.action}
+            />
           )}
           {dish?.recipe_url && (
             <Button

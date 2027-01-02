@@ -25,7 +25,7 @@ const EFFORT = { hurtig: 'Hurtig', mellem: 'Almindelig', lang: 'Tager tid' } as 
  */
 export function SwapDish({ weekStart, date }: { weekStart: string; date: string }) {
   const router = useRouter();
-  const { plan, dishes, persons, loading, saving, error, options, choose } = useMealPlan(weekStart);
+  const { plan, dishes, persons, loading, saving, error, options, choose, leftovers, eatOut } = useMealPlan(weekStart);
   const [round, setRound] = useState(0);
   const [query, setQuery] = useState('');
   const [picking, setPicking] = useState<string | null>(null);
@@ -53,6 +53,18 @@ export function SwapDish({ weekStart, date }: { weekStart: string; date: string 
   const inWeek = new Set(plan.days.map((d) => d.dishId));
   const hits = searchDishes([...dishes.values()], query).filter((d) => d.id !== day.dishId);
 
+  const index = plan.days.findIndex((d) => d.date === date);
+  const yesterday = index > 0 ? plan.days[index - 1] : undefined;
+  const yesterdayDish = yesterday?.dishId ? dishes.get(yesterday.dishId) : undefined;
+  const isLeftovers = day.reasons.includes('rester');
+
+  async function other(kind: 'rester' | 'ude') {
+    setPicking(kind);
+    const ok = kind === 'rester' ? await leftovers(date) : await eatOut(date);
+    setPicking(null);
+    if (ok) backOr(router, '/plan');
+  }
+
   async function pick(dish: CatalogDish) {
     setPicking(dish.id);
     const ok = await choose(date, dish.id);
@@ -73,6 +85,32 @@ export function SwapDish({ weekStart, date }: { weekStart: string; date: string 
           </ThemedText>
         )}
       </View>
+
+      {eaters.length > 0 && (
+        <View style={styles.section}>
+          <ThemedText type="head" accessibilityRole="header">
+            Ingen ny ret
+          </ThemedText>
+          {yesterdayDish && !isLeftovers && (
+            <OtherRow
+              title={`Rester af ${yesterdayDish.name}`}
+              note={`${WEEKDAYS[yesterday!.weekday - 1]} laves der dobbelt portion`}
+              loading={picking === 'rester'}
+              disabled={saving}
+              onPress={() => other('rester')}
+            />
+          )}
+          {day.dishId && (
+            <OtherRow
+              title="Vi spiser ude"
+              note="Eller hos andre. Dagen står uden aftensmad, og varerne kommer af listen."
+              loading={picking === 'ude'}
+              disabled={saving}
+              onPress={() => other('ude')}
+            />
+          )}
+        </View>
+      )}
 
       <View style={styles.section}>
         <ThemedText type="head" accessibilityRole="header">
@@ -142,6 +180,42 @@ export function SwapDish({ weekStart, date }: { weekStart: string; date: string 
 
       {error && <Notice>{error}</Notice>}
     </Screen>
+  );
+}
+
+function OtherRow({
+  title,
+  note,
+  disabled,
+  loading,
+  onPress,
+}: {
+  title: string;
+  note: string;
+  disabled?: boolean;
+  loading?: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${note}`}
+      accessibilityState={{ disabled: !!disabled, busy: !!loading }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: pressed ? theme.surface : theme.card, borderColor: theme.line },
+      ]}>
+      <View style={styles.rowText}>
+        <ThemedText type="head">{title}</ThemedText>
+        <ThemedText type="sub" themeColor="textSecondary">
+          {note}
+        </ThemedText>
+      </View>
+      {loading ? <Ring label="Gemmer" size={20} /> : <ThemedText themeColor="textSecondary">Vælg</ThemedText>}
+    </Pressable>
   );
 }
 

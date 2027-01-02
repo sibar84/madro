@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
@@ -15,7 +14,9 @@ import {
   findRecipes,
   importError,
   importRecipe,
+  recipeFromDishLink,
   saveRecipe,
+  siteOf,
   type Recipe,
   type RecipeSuggestion,
   type SavedRecipe,
@@ -23,8 +24,16 @@ import {
 import { useHousehold } from '@/providers/household';
 
 /** Opskriften til dagens ret: hent den fra et link, gem den, og gå i gang med madlavningstilstanden. */
-export function RecipeCard({ dishId, dishName }: { dishId: string; dishName: string }) {
-  const router = useRouter();
+export function RecipeCard({
+  dishId,
+  dishName,
+  recipeUrl,
+}: {
+  dishId: string;
+  dishName: string;
+  /** Rettens eget link. Så hentes opskriften derfra i stedet for at søge efter en. */
+  recipeUrl?: string | null;
+}) {
   const { household } = useHousehold();
   const [saved, setSaved] = useState<SavedRecipe | null>(null);
   const [loading, setLoading] = useState(true);
@@ -46,7 +55,7 @@ export function RecipeCard({ dishId, dishName }: { dishId: string; dishName: str
   // Uden gemt opskrift finder Madro selv forslag hos danske opskriftssider.
   const [found, setFound] = useState<{ dish: string; list: RecipeSuggestion[] } | null>(null);
   useEffect(() => {
-    if (!household || loading || saved) return;
+    if (!household || loading || saved || recipeUrl) return;
     let current = true;
     findRecipes(household.id, dishName)
       .then((list) => current && setFound({ dish: dishName, list }))
@@ -54,9 +63,22 @@ export function RecipeCard({ dishId, dishName }: { dishId: string; dishName: str
     return () => {
       current = false;
     };
-  }, [household, dishName, loading, saved]);
+  }, [household, dishName, loading, saved, recipeUrl]);
   const suggestions = found?.dish === dishName ? found.list : null;
-  const searching = !saved && suggestions === null;
+  const searching = !saved && !recipeUrl && suggestions === null;
+
+  async function onFetchOwn() {
+    if (!household || !recipeUrl) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setSaved(await recipeFromDishLink(household.id, dishId, recipeUrl));
+    } catch (e) {
+      setError(await importError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function onFetch(link = url) {
     if (!household) return;
@@ -111,9 +133,8 @@ export function RecipeCard({ dishId, dishName }: { dishId: string; dishName: str
       {saved ? (
         <>
           <ThemedText>
-            {saved.title}: {saved.ingredients.length} ingredienser og {saved.steps.length} trin.
+            {saved.title}: {saved.ingredients.length} ingredienser og {saved.steps.length} trin. Den er klar til Lav maden.
           </ThemedText>
-          <Button title="Lav mad" onPress={() => router.navigate('/lav-mad')} />
           <Button title="Fjern opskriften" variant="secondary" onPress={onRemove} loading={busy} />
         </>
       ) : draft ? (
@@ -131,7 +152,14 @@ export function RecipeCard({ dishId, dishName }: { dishId: string; dishName: str
         </>
       ) : (
         <>
-          {searching ? (
+          {recipeUrl ? (
+            <>
+              <ThemedText themeColor="textSecondary">
+                Retten har en opskrift på {siteOf(recipeUrl)}. Hent den ind, så får du den trin for trin med timere.
+              </ThemedText>
+              <Button title="Hent opskriften" variant="secondary" onPress={onFetchOwn} loading={busy} />
+            </>
+          ) : searching ? (
             <View style={styles.searching}>
               <ActivityIndicator accessibilityLabel="Leder efter opskrifter" />
               <ThemedText themeColor="textSecondary">Leder efter opskrifter på {dishName} …</ThemedText>
@@ -163,7 +191,7 @@ export function RecipeCard({ dishId, dishName }: { dishId: string; dishName: str
             </ThemedText>
           )}
           <TextField
-            label={suggestions && suggestions.length > 0 ? 'Eller sæt jeres eget link ind' : 'Link til opskriften'}
+            label={recipeUrl || (suggestions && suggestions.length > 0) ? 'Eller sæt jeres eget link ind' : 'Link til opskriften'}
             value={url}
             onChangeText={setUrl}
             autoCapitalize="none"
@@ -172,7 +200,13 @@ export function RecipeCard({ dishId, dishName }: { dishId: string; dishName: str
             placeholder="https://"
           />
           <View>
-            <Button title="Hent opskrift" onPress={() => onFetch()} loading={busy} disabled={url.trim().length < 8} />
+            <Button
+              title="Hent fra linket"
+              variant="secondary"
+              onPress={() => onFetch()}
+              loading={busy}
+              disabled={url.trim().length < 8}
+            />
           </View>
         </>
       )}

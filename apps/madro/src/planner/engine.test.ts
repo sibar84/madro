@@ -8,9 +8,12 @@ import { describe, test } from 'node:test';
 import {
   cannotEat,
   chooseDish,
+  clearDay,
+  cooksForLeftovers,
   dishFit,
   dislikes,
   estimateCost,
+  leftoversDay,
   offersFor,
   pantryFor,
   planCost,
@@ -538,5 +541,31 @@ describe('tilbud', () => {
     assert.ok(planCost({ ...input, offers }, withOffers).total < planCost(input, plain).total);
     const tight = { ...input, offers, weeklyBudget: Math.round(planCost(input, plain).total * 0.75) };
     assert.ok(planCost(tight, planWeek(tight)).total <= tight.weeklyBudget);
+  });
+});
+
+describe('rester og spise ude', () => {
+  const input: PlanInput = { weekStart: OCTOBER, dishes: catalog, persons: toddlerFamily, busyDays: [] };
+  const plan = planWeek(input);
+
+  test('rester giver dagen samme ret som dagen før, og dagen før laves dobbelt', () => {
+    const tuesday = plan[1].date;
+    const next = leftoversDay(input, plan, tuesday);
+    assert.equal(next[1].dishId, plan[0].dishId);
+    assert.deepEqual(next[1].reasons, ['rester']);
+    assert.equal(next[1].eaters.length, toddlerFamily.length);
+    assert.ok(cooksForLeftovers(next, plan[0].date));
+    assert.ok(!cooksForLeftovers(plan, plan[0].date));
+  });
+
+  test('mandag har ingen dag før i ugen og ændres ikke', () => {
+    assert.equal(leftoversDay(input, plan, plan[0].date), plan);
+  });
+
+  test('spise ude fjerner retten fra dagen', () => {
+    const next = clearDay(plan, plan[3].date);
+    assert.equal(next[3].dishId, null);
+    assert.deepEqual(next[3].reasons, ['ingen_hjemme']);
+    assert.equal(next[2].dishId, plan[2].dishId);
   });
 });

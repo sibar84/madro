@@ -25,6 +25,8 @@ import {
 import {
   addDays,
   chooseDish,
+  clearDay,
+  leftoversDay,
   planCost,
   planWeek,
   swapDay,
@@ -65,6 +67,12 @@ type MealPlanState = {
   options: (date: string, round?: number) => SwapOption[];
   /** Sætter en ret, familien selv har valgt, på én dag. Returnerer true, når den er gemt. */
   choose: (date: string, dishId: string) => Promise<boolean>;
+  /** Rester fra dagen før på én dag. Returnerer true, når det er gemt. */
+  leftovers: (date: string) => Promise<boolean>;
+  /** Ingen aftensmad hjemme på én dag, fx fordi I spiser ude. Returnerer true, når det er gemt. */
+  eatOut: (date: string) => Promise<boolean>;
+  /** Henter planen igen, fx efter en fejl. */
+  reload: () => void;
   /** "Det gør vi": ugen er aftalt. */
   agree: () => Promise<void>;
   /** Lægger en tidligere plan tilbage (fortryd). */
@@ -89,6 +97,8 @@ export function useMealPlan(weekStart: string): MealPlanState {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const swaps = useRef(0);
+  const [attempt, setAttempt] = useState(0);
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
 
   useFocusEffect(
     useCallback(() => {
@@ -147,7 +157,9 @@ export function useMealPlan(weekStart: string): MealPlanState {
       return () => {
         current = false;
       };
-    }, [householdId, weekStart, household?.food_budget, household?.payday, household?.role]),
+      // attempt henter planen igen, når familien trykker "Prøv igen".
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [householdId, weekStart, household?.food_budget, household?.payday, household?.role, attempt]),
   );
 
   const input = useCallback(
@@ -239,6 +251,22 @@ export function useMealPlan(weekStart: string): MealPlanState {
     [weekStart, plan, input, save],
   );
 
+  const leftovers = useCallback(
+    async (date: string) => {
+      if (!plan) return false;
+      return save({ ...plan, days: leftoversDay(input(plan.busyDays, weekStart), plan.days, date) }, false);
+    },
+    [weekStart, plan, input, save],
+  );
+
+  const eatOut = useCallback(
+    async (date: string) => {
+      if (!plan) return false;
+      return save({ ...plan, days: clearDay(plan.days, date) }, false);
+    },
+    [plan, save],
+  );
+
   const agree = useCallback(async () => {
     if (!householdId || !plan) return;
     const previous = plan;
@@ -312,6 +340,9 @@ export function useMealPlan(weekStart: string): MealPlanState {
     swap,
     options,
     choose,
+    leftovers,
+    eatOut,
+    reload,
     agree,
     restore,
   };
