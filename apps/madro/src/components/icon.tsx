@@ -8,7 +8,7 @@ import { useTheme } from '@/hooks/use-theme';
  * passer sammen og til logoets ring. Bruges i stedet for tegn som ›, ⋯ og ✓,
  * der ser forskellige ud fra skrift til skrift.
  */
-export type IconName = 'chevron-right' | 'chevron-left' | 'more' | 'check' | 'close' | 'plus' | 'alert' | 'cloud-off';
+export type IconName = 'chevron-right' | 'chevron-left' | 'more' | 'check' | 'close' | 'plus' | 'alert' | 'cloud-off' | 'qr';
 
 type IconProps = {
   name: IconName;
@@ -32,6 +32,9 @@ export function Icon({ name, size = 24, color = 'text', weight = 2, tint }: Icon
       {name === 'check' && <Path d="M5 12.5l4.5 4.5L19 7.5" {...line} />}
       {name === 'close' && <Path d="M7 7l10 10M17 7L7 17" {...line} />}
       {name === 'plus' && <Path d="M12 5v14M5 12h14" {...line} />}
+      {name === 'qr' && (
+        <Path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2" {...line} />
+      )}
       {name === 'more' && (
         <>
           <Circle cx={5.5} cy={12} r={1.6} fill={stroke} />

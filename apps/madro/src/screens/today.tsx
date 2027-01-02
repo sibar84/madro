@@ -77,11 +77,11 @@ export function Today() {
               <ThemedText type="large" style={styles.center}>
                 {dish?.name ?? (tonight.dishId ? 'Retten findes ikke længere' : 'Ingen aftensmad i aften')}
               </ThemedText>
-              {facts.reasons.length > 0 && (
+              {facts.reason ? (
                 <ThemedText type="sub" themeColor="textSecondary" style={styles.center}>
-                  {facts.reasons.join(' · ')}
+                  {facts.reason}
                 </ThemedText>
-              )}
+              ) : null}
               {facts.allergy && <AllergyLine safe={facts.allergy.safe} text={facts.allergy.text} center />}
             </View>
           }

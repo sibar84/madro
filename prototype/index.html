@@ -10,7 +10,7 @@
   --frame:#2B1D17; --shadow:0 30px 60px -30px rgba(43,29,23,.45);
   --display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
   --body:"Instrument Sans", "Segoe UI", system-ui, sans-serif;
-  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --mono:var(--body);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#120D0A; --paper:#1C1410; --card:#2A1F19; --ink:#F3EEE4; --muted:#BCAA9C; --line:#3B2E26;
@@ -69,7 +69,7 @@ h3{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:-.01
 .p-sun{background:var(--sun-soft);color:var(--amber-ink)}
 .p-leaf{background:var(--leaf-soft);color:var(--leaf)}
 .p-beet{background:var(--beet-soft);color:var(--beet)}
-.p-line{border:1px solid var(--line);color:var(--muted)}
+.p-line{border:1px solid var(--line);color:var(--muted)} details.more{display:flex;flex-direction:column;gap:12px} details.more>summary{cursor:pointer;font-weight:600;padding:12px 2px;min-height:44px;list-style:none;display:flex;align-items:center;gap:8px} details.more>summary::before{content:"+";font-weight:700;width:1em} details.more[open]>summary::before{content:"−"} details.more>.card{margin-top:10px}
 .btn{border:0;border-radius:14px;padding:13px 16px;font-weight:600;background:var(--ink);color:var(--paper);width:100%}
 .btn.beet{background:var(--beet);color:#fff}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
@@ -94,6 +94,7 @@ svg.ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;str
 .member:last-child{border-bottom:0}
 .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
 .av.a{background:var(--leaf-soft);color:var(--leaf)} .av.b{background:var(--beet-soft);color:var(--beet)} .av.c{background:var(--sun-soft);color:var(--amber-ink)}
+/* Avatarer og roller er ikke universer: skorpe og blæk for alle. */ 
 .member .grow{flex:1;min-width:0}
 .member b{display:block;font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -326,7 +327,7 @@ ol.how li::before{content:counter(s);width:28px;height:28px;border-radius:50%;ba
 .tl:not(:last-child) .d::after{content:"";position:absolute;left:50%;top:10px;width:2px;height:34px;transform:translateX(-50%);background:color-mix(in srgb,var(--u) 35%,transparent)}
 .tl.key .d{background:var(--u)}
 .tl > span:last-child{padding-bottom:16px}
-.push{position:absolute;top:46px;left:10px;right:10px;z-index:9;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);border-radius:22px;padding:12px 14px;box-shadow:0 18px 40px -12px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:8px;animation:drop .45s cubic-bezier(.2,.9,.3,1.2)}
+.push{position:absolute;top:46px;left:10px;right:10px;z-index:9;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);border-radius:22px;padding:12px 14px;box-shadow:0 18px 40px -12px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:8px;animation:drop .45s cubic-bezier(.22,1,.36,1)}
 @keyframes drop{from{transform:translateY(-120%)}to{transform:none}}
 .push .h{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
 .push .h i{width:20px;height:20px;border-radius:6px;background:var(--beet);display:block}
@@ -967,6 +968,8 @@ button.pill{min-height:44px;padding-inline:12px}
   .v15flt{opacity:0}
 }
 :root.v15rm .v15ill *,:root.v15rm .drop{animation:none!important}
+
+/* Avatarer og roller er ikke universer: skorpe og blæk for alle. */ .av.a,.av.b,.av.c,.who .av{background:var(--bg);color:var(--ink)}
 </style>
 
 <div class="stage">
@@ -975,7 +978,7 @@ button.pill{min-height:44px;padding-inline:12px}
     <p>Klikbar prototype af familiens madplan, indkøb og madbudget. Tryk dig rundt i telefonen, eller hop direkte til en skærm her.</p>
     <div class="viewas"><h2>Vis som</h2>
       <div class="seg" id="viewAs" role="group" aria-label="Vis prototypen som"><button aria-pressed="true" data-pf="holm">Familien Holm</button><button aria-pressed="false" data-pf="mikkel">Mikkel, 1 person</button><button aria-pressed="false" data-pf="grethe">Grethe og hjælper</button><button aria-pressed="false" data-pf="kollektiv">Kollektivet</button></div>
-      <p class="small" style="margin:0;opacity:.75" id="viewAsTxt">Fire husstande med hver deres data. Tekster, tal og moduler følger husstanden.</p></div>
+      <p class="small" style="margin:0;color:var(--muted)" id="viewAsTxt">Fire husstande med hver deres data. Tekster, tal og moduler følger husstanden.</p></div>
     <div>
       <h2>Skærme</h2>
       <ul class="flow" id="flow">
@@ -1018,7 +1021,7 @@ button.pill{min-height:44px;padding-inline:12px}
         <li><button data-go="spisetider"><span>26</span>Spisetider og kok</button></li>
         <li><button data-go="familie"><span>27</span>Familie og spisetider</button></li>
         <li><button data-go="praef"><span>28</span>Allergier</button></li>
-        <li><button data-go="auto"><span>29</span>Automatik</button></li>
+        <li><button data-go="auto"><span>29</span>Ugens forslag</button></li>
         <li><button data-go="konto"><span>30</span>Konto og abonnement</button></li>
         <li><button data-go="beskeder"><span>31</span>Beskeder</button></li>
         <li><button data-go="butikker"><span>32</span>Butikker</button></li>
@@ -1090,7 +1093,7 @@ button.pill{min-height:44px;padding-inline:12px}
         <div class="code tab" aria-label="Familiekode">HOLM-4821</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><button class="btn sm ghost" style="width:100%" data-toast="Invitationslinket er kopieret">Kopiér link</button><button class="btn sm ghost" style="width:100%" data-toast="SMS med invitation er klar til Line">Send SMS</button><button class="btn sm ghost" style="width:100%" data-toast="Vis QR-koden på din skærm, så Line kan scanne den">QR-kode</button></div>
         <div class="card" style="padding:4px 14px">
-          <div class="member"><div class="av a">M</div><div class="grow"><b>Mads (dig)</b><span class="small muted">Voksen med fuld adgang</span></div><span class="pill p-leaf">Ejer</span></div>
+          <div class="member"><div class="av a">M</div><div class="grow"><b>Mads (dig)</b><span class="small muted">Voksen med fuld adgang</span></div><span class="pill p-line">Ejer</span></div>
           <div class="member" id="invLine"><div class="av a">L</div><div class="grow"><b>Line</b><span class="small muted" id="invLineTxt">Invitation sendt · venter</span></div><span class="pill p-sun" id="invLinePill">Afventer</span></div>
           <div class="member"><div class="av c">I</div><div class="grow"><b>Ida, 12</b><span class="small muted">Kan se planen og krydse af på listen</span></div><span class="pill p-line">Invitér</span></div>
         </div>
@@ -1197,10 +1200,10 @@ button.pill{min-height:44px;padding-inline:12px}
       <!-- Opstart: automatik -->
       <section class="screen nonav" data-screen="onbAuto" hidden>
         <div><div class="eyebrow">Gør planen bedre</div><h1>Sådan kører Madro</h1></div>
-        <button class="auto-opt" aria-pressed="true" data-autoopt="a"><span class="rd"></span><div><b>Automatisk hver uge (anbefalet)</b><span class="small muted">Når alle jeres butikkers nye aviser er ude, typisk fredag morgen, laver Madro næste uges plan. I kan bytte retter, men ingen skal godkende. Lørdag morgen gælder den.</span></div></button>
-        <button class="auto-opt" aria-pressed="false" data-autoopt="m"><span class="rd"></span><div><b>Når vi beder om det</b><span class="small muted">Ingen plan før I trykker Lav plan. Madro bruger altid de tilbud, der gælder den dag.</span></div></button>
+        <button class="auto-opt" aria-pressed="true" data-autoopt="a"><span class="rd"></span><div><b>Automatisk hver uge (anbefalet)</b><span class="small muted">Når alle jeres butikkers nye aviser er ude, typisk fredag morgen, kommer forslaget til næste uge. Én voksen siger "Det gør vi" eller bytter en ret.</span></div></button>
+        <button class="auto-opt" aria-pressed="false" data-autoopt="m"><span class="rd"></span><div><b>Når vi beder om det</b><span class="small muted">Intet forslag før I trykker Lav et forslag. Tilbuddene, der gælder den dag, bruges altid.</span></div></button>
         <div class="card small" style="display:flex;flex-direction:column;gap:6px">
-          <b style="font-size:13px">Det sker af sig selv uanset valg</b>
+          <b style="font-size:13px">Det sker altid</b>
           <div class="muted">Kvitteringer læses, så snart de scannes. Tilbudsovervågeren tjekker aviserne hver morgen. Kalenderen holdes opdateret.</div>
         </div>
         <div class="actions" style="margin-top:auto"><button class="btn ghost" data-go="ugen">Senere</button><button class="btn beet" data-go="ugen" data-toast="Gemt. Næste plan kommer fredag morgen.">Gem</button></div>
@@ -1216,7 +1219,7 @@ button.pill{min-height:44px;padding-inline:12px}
           <div class="card ask" id="assumeCard" hidden><b>Vi har antaget nogle ting</b><span class="small muted" id="assumeTxt">Ovn, kogeplader og mikroovn og ca. 1.176 kr om ugen.</span><div class="actions"><button class="btn ghost sm" style="width:100%" data-done>Det passer</button><button class="btn sm" style="width:100%" data-go="budget">Ret</button></div></div>
           <div class="hero" id="tdHero"><span class="small muted" id="tdHeroMeta">I aften kl. 17:30 · 6 spiser · Mads laver mad</span><div class="big3" id="tdHeroDish">Kyllingelår i ovn med rodfrugter</div><span class="small muted" id="tdHeroStart">Gå i gang kl. 16:15. Du får besked.</span><button class="btn" data-go="ret">Se dagens ret</button><button class="heroalt" data-sheet="brokeSheet" data-brday="I aften">Holder det ikke i aften?</button></div>
           <div class="card ask" id="tdThaw" data-need="thaw"><b>Tag kyllingen ud af fryseren nu</b><span class="small muted">Den skal tø op i køleskabet til i eftermiddag.</span><div class="actions"><button class="btn ghost sm" style="width:100%" data-toast="Vi minder dig igen kl. 12">Senere</button><button class="btn sm" style="width:100%" data-done data-toast="Fint. Kyllingen er klar til i eftermiddag.">Klaret</button></div></div>
-          <div class="card ask" data-need="multi"><b>Line byttede onsdag til tacos</b><span class="small muted">I går kl. 21:12. Listen er opdateret. Godkendes af sig selv i aften.</span><div class="actions"><button class="btn ghost sm" style="width:100%" data-done data-toast="Onsdag er pasta med oksekød igen. Line får besked.">Fortryd</button><button class="btn sm" style="width:100%" data-done>Fint</button></div></div>
+          <div class="card ask" data-need="multi"><b>Line byttede onsdag til tacos</b><span class="small muted">I går kl. 21:12. Listen er opdateret. Er I enige?</span><div class="actions"><button class="btn ghost sm" style="width:100%" data-done data-toast="Onsdag er pasta med oksekød igen. Line får besked.">Fortryd</button><button class="btn sm" style="width:100%" data-done>Fint</button></div></div>
           <details class="more"><summary>1 ting mere</summary><div>
             <button class="oneline" data-go="indkob"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h2l2 10h10l2-7H7"/></svg><span class="grow">Alt til i aften er hjemme</span><span class="small muted">Liste</span></button>
           </div></details>
@@ -1251,7 +1254,7 @@ button.pill{min-height:44px;padding-inline:12px}
         </div>
 
         <div class="tstate" data-tds="efter" hidden>
-          <div class="hero"><span class="small muted">I er hjemme fra Rema 1000</span><div class="big3">Scan kvitteringen</div><span class="small muted">Det tager et sekund. Resten klarer Madro.</span><button class="btn" data-sheet="scanSheet">Scan nu</button></div>
+          <div class="hero"><span class="small muted">I er hjemme fra Rema 1000</span><div class="big3">Scan kvitteringen</div><span class="small muted">Det tager et sekund. Varerne lægges i budgettet.</span><button class="btn" data-sheet="scanSheet">Scan nu</button></div>
           <button class="oneline" data-go="okonomi"><span class="grow">Ugens forbrug</span><span class="tab">862 af 1.176 kr</span></button>
         </div>
 
@@ -1539,19 +1542,19 @@ button.pill{min-height:44px;padding-inline:12px}
       <!-- 10 Familie -->
       <section class="screen" data-screen="auto" data-nav="ugen" hidden>
         <button class="back" data-go="mere"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Indstillinger</button>
-        <div class="top"><div><div class="eyebrow">Indstillinger</div><h1>Automatik</h1></div></div>
-        <div class="seg" id="autoSeg"><button aria-pressed="true" data-am="a">Automatisk</button><button aria-pressed="false" data-am="m">Manuelt</button></div>
+        <div class="top"><div><div class="eyebrow">Indstillinger</div><h1>Ugens forslag</h1></div></div>
+        <div class="seg" id="autoSeg"><button aria-pressed="true" data-am="a">Forslag fredag</button><button aria-pressed="false" data-am="m">Når vi beder om det</button></div>
         <div class="field">Planlæg ad gangen<div class="seg" id="planLen"><button aria-pressed="true">1 uge</button><button aria-pressed="false">2 uger</button><button aria-pressed="false">4 uger</button></div></div>
-        <p class="small muted" style="margin:-6px 0 0" id="autoTxt">Madro laver næste uges plan, når alle fire butikkers aviser er ude. Senest lørdag kl. 07.</p>
-        <button class="btn beet" data-toast="Ny plan laves ud fra tilbuddene der gælder i dag, fre. 16. okt.">Lav ny plan nu</button>
+        <p class="small muted" style="margin:-6px 0 0" id="autoTxt">Forslaget til næste uge kommer fredag kl. 08, når butikkernes aviser er ude. Én voksen siger "Det gør vi" eller bytter.</p>
+        <button class="btn beet" data-toast="Ny plan laves ud fra tilbuddene der gælder i dag, fre. 16. okt.">Lav et forslag nu</button>
         <div class="card" style="padding:2px 14px">
           <h3 style="font-size:15px;padding-top:12px">Ugens rytme</h3>
           <div class="sched">
             <div class="when">Dagligt<br>06:00</div><div><b>Tilbudsaviser og overvåger</b><span class="small muted">Nye aviser hentes. Hamstretilbud på jeres faste varer giver besked samme morgen.</span></div>
-            <div class="when">Tor–fre</div><div><b>Nye aviser udkommer</b><span class="small muted">Madro venter, til alle valgte butikker har udgivet næste uges avis.</span></div>
-            <div class="when">Fre<br>07:00</div><div><b>Kladde til næste uge</b><span class="small muted">Ud fra kalender, tilbud, budget og rettelisten. Mangler en avis, prøver Madro igen hver time til lørdag kl. 07.</span></div>
-            <div class="when">Fre<br>08:00</div><div><b>Se planen og byt, hvis I vil</b><span class="small muted">Én samlet besked til begge. Ingen skal godkende noget.</span></div>
-            <div class="when">Lør<br>07:00</div><div><b>Planen gælder</b><span class="small muted">Har ingen ændret den, gælder den som den er. Listen deles, og ugebrevet er sendt.</span></div>
+            <div class="when">Tor–fre</div><div><b>Nye aviser udkommer</b><span class="small muted">Forslaget venter, til alle valgte butikker har udgivet næste uges avis.</span></div>
+            <div class="when">Fre<br>07:00</div><div><b>Forslag til næste uge</b><span class="small muted">Ud fra kalender, tilbud, budget og jeres retter. Mangler en avis, prøves der igen hver time.</span></div>
+            <div class="when">Fre<br>08:00</div><div><b>Se forslaget og sig ja</b><span class="small muted">Én samlet besked til begge. Én siger "Det gør vi" eller bytter en ret.</span></div>
+            <div class="when">Lør<br>07:00</div><div><b>Påmindelse</b><span class="small muted">Har ingen svaret, får den anden voksne en påmindelse. Når én siger ja, deles listen, og ugebrevet sendes.</span></div>
             <div class="when">Hver<br>15. min</div><div><b>Kalendere</b><span class="small muted">Ændringer de næste 48 timer giver et forslag om at bytte ret.</span></div>
             <div class="when">Straks</div><div><b>Kvitteringer</b><span class="small muted">Scannede læses med det samme. Drive-mappe og digitale kvitteringer hentes hver time. Budget og madkonto opdateres med det samme.</span></div>
             <div class="when">Søn<br>18:00</div><div><b>Ugens regnskab</b><span class="small muted">Forbrug, kategorier og mellemregning lukkes for ugen.</span></div>
@@ -1560,9 +1563,9 @@ button.pill{min-height:44px;padding-inline:12px}
         <div class="card" style="display:flex;flex-direction:column;gap:12px">
           <h3 style="font-size:15px">Indstillinger</h3>
           <div class="eat"><span>Planen gælder fra</span><select class="inp" aria-label="Planstart"><option>Fredag</option><option selected>Lørdag</option><option>Mandag</option></select></div>
-          <label class="row between small"><span>Kræv godkendelse før listen deles</span><span class="switch"><input type="checkbox" aria-label="Kræv godkendelse"><i></i></span></label>
+          <label class="row between small"><span>Forslaget gælder uden et ja (til familier, der stoler på det)</span><span class="switch"><input type="checkbox" aria-label="Forslaget gælder uden et ja"><i></i></span></label>
           
-          <label class="row between small"><span>Byt automatisk ret ved kalenderændring (med fortryd)</span><span class="switch"><input type="checkbox" aria-label="Auto-byt"><i></i></span></label>
+          <label class="row between small"><span>Spørg, når kalenderen ændrer en aften</span><span class="switch"><input type="checkbox" aria-label="Auto-byt"><i></i></span></label>
         </div>
         <div class="card small"><b>Tilbud gemmes med gyldighed.</b> <span class="muted">Hver ret i planen husker hvilket tilbud den bygger på og hvornår det slutter. Smør hos Netto gælder fx til tor. 22. okt.</span></div>
       </section>
@@ -1572,11 +1575,11 @@ button.pill{min-height:44px;padding-inline:12px}
         <div class="top"><div><div class="eyebrow">Familien Holm</div><h1>Personer og roller</h1></div></div>
         <div class="card" style="padding:4px 14px">
           <div class="row between" style="padding-top:10px"><h3 style="font-size:15px">Medlemmer og adgang</h3><button class="link" data-sheet="inviteSheet">+ Invitér</button></div>
-          <div class="member"><div class="av a">M</div><div class="grow"><b>Mads</b><span class="small muted">Ejer · nattevagter · Apple-login</span></div><span class="pill p-leaf">Voksen</span></div>
-          <div class="member"><div class="av a">L</div><div class="grow"><b>Line</b><span class="small muted">Får ugebrev fredag · Google-login</span></div><span class="pill p-leaf">Voksen</span></div>
+          <div class="member"><div class="av a">M</div><div class="grow"><b>Mads</b><span class="small muted">Ejer · nattevagter · Apple-login</span></div><span class="pill p-line">Voksen</span></div>
+          <div class="member"><div class="av a">L</div><div class="grow"><b>Line</b><span class="small muted">Får ugebrev fredag · Google-login</span></div><span class="pill p-line">Voksen</span></div>
           <div class="member"><div class="av b">E</div><div class="grow"><b>Ella, 5</b><span class="small muted">Altid hjemme · mild mad</span></div><span class="pill p-line">Barn</span></div>
           <div class="member"><div class="av b">T</div><div class="grow"><b>Theo, 1 <span class="algi" role="img" aria-label="nøddeallergi">!</span></b><span class="small muted">Altid hjemme · nøddeallergi</span></div><span class="pill p-line">Barn</span></div>
-          <div class="member"><div class="av c">I</div><div class="grow"><b>Ida, 12</b><span class="small muted">Lige uger · egen konto</span></div><span class="pill p-sun">Ung</span></div>
+          <div class="member"><div class="av c">I</div><div class="grow"><b>Ida, 12</b><span class="small muted">Lige uger · egen konto</span></div><span class="pill p-line">Ung</span></div>
           <div class="member"><div class="av c">F</div><div class="grow"><b>Freja, 9</b><span class="small muted">Lige uger · ingen konto</span></div><span class="pill p-line">Barn</span></div>
           <div class="member"><div class="av c">B</div><div class="grow"><b>Mormor Bente</b><span class="small muted">Spiser med de fleste søndage · ingen konto</span></div><span class="pill p-line">Gæst</span></div>
           <div class="small muted" style="padding:10px 0 12px;border-top:1px solid var(--line)">Roller: Ejer, Voksen, Ung, Barn, Gæst og Hjælper. En hjælper bor ikke i husstanden, men kan sætte planen op og rette den på afstand.</div>
@@ -1604,19 +1607,18 @@ button.pill{min-height:44px;padding-inline:12px}
       <section class="screen" data-screen="mere" data-nav="mere" hidden>
         <button class="back" data-go="idag"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Tilbage</button>
         <div class="top"><div><div class="eyebrow">Familien Holm · Familie-abonnement</div><h1>Indstillinger</h1></div></div>
-        <p class="small muted" style="margin:0">Tre grupper. Hver ting findes ét sted. Tilbudsovervågeren bor i Indkøb, og budgettet ses i Økonomi.</p>
-        <div class="setgroup"><h4>Husstand</h4>
+                <div class="setgroup"><h4>Personer</h4><p class="small muted" style="margin:0 0 6px">Alt om hver person: alder, allergier, smag, dage og sprog.</p>
           <button class="setrow" data-go="familie"><span class="grow"><b>Personer og roller</b><span class="small muted">6 personer og 1 gæst · 2 voksne med konto</span></span><span class="chev">›</span></button>
-          <button class="setrow" data-go="spisetider"><span class="grow"><b>Spisetider og kok</b><span class="small muted">Hverdage 17:30 · Ida laver mad torsdag</span></span><span class="chev">›</span></button>
           <button class="setrow" data-go="praef"><span class="grow"><b>Kostregler</b><span class="small muted">1 allergi · 1 regel</span></span><span class="chev">›</span></button>
           <button class="setrow" data-go="sprog"><span class="grow"><b>Sprog og tilgængelighed</b><span class="small muted">Dansk · Ida på engelsk</span></span><span class="chev">›</span></button>
-          <button class="setrow" data-go="madhold" data-need="kollektiv"><span class="grow"><b>Madhold og tilmelding</b><span class="small muted">Man–tor · 45 kr pr. kuvert</span></span><span class="chev">›</span></button>
-          <button class="setrow" data-go="beskeder"><span class="grow"><b>Beskeder</b><span class="small muted">Højst 1 om dagen · gå i gang må forstyrre</span></span><span class="chev">›</span></button>
         </div>
-        <div class="setgroup"><h4>Mad og butikker</h4>
-          <button class="setrow" data-go="auto"><span class="grow"><b>Automatik</b><span class="small muted">Ny plan fredag, gælder lørdag</span></span><span class="chev">›</span></button>
+        <div class="setgroup"><h4>Hjemmet</h4>
+          <button class="setrow" data-go="spisetider"><span class="grow"><b>Spisetider og kok</b><span class="small muted">Hverdage 17:30 · Ida laver mad torsdag</span></span><span class="chev">›</span></button>
+          <button class="setrow" data-go="auto"><span class="grow"><b>Ugens forslag</b><span class="small muted">Fredag kl. 08 · gælder, når én siger ja</span></span><span class="chev">›</span></button>
+          <button class="setrow" data-go="beskeder"><span class="grow"><b>Beskeder</b><span class="small muted">Højst 1 om dagen · gå i gang må forstyrre</span></span><span class="chev">›</span></button>
           <button class="setrow" data-go="butikker"><span class="grow"><b>Butikker</b><span class="small muted">4 valgt · rækkefølge ved lige pris</span></span><span class="chev">›</span></button>
           <button class="setrow" data-go="fastevarer"><span class="grow"><b>Faste varer</b><span class="small muted">23 varer</span></span><span class="chev">›</span></button>
+          <button class="setrow" data-go="madhold" data-need="kollektiv"><span class="grow"><b>Madhold og tilmelding</b><span class="small muted">Man–tor · 45 kr pr. kuvert</span></span><span class="chev">›</span></button>
         </div>
         <div class="setgroup"><h4>Penge og konto</h4>
           <button class="setrow" data-go="budget"><span class="grow"><b>Budget og madkonto</b><span class="small muted">5.432 kr i oktober · fra den 1.</span></span><span class="chev">›</span></button>
@@ -1737,7 +1739,7 @@ button.pill{min-height:44px;padding-inline:12px}
         <button class="back" data-go="mere"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Indstillinger</button>
         <div class="top"><div><div class="eyebrow">Styrer påmindelsen om at gå i gang</div><h1>Spisetider og kok</h1></div></div>
         <div class="card" style="display:flex;flex-direction:column;gap:12px">
-          <div class="row between"><h3 style="font-size:15px">Spisetider</h3><span class="pill p-leaf">Påmindelse slået til</span></div>
+          <div class="row between"><h3 style="font-size:15px">Spisetider</h3><span class="pill p-line">Påmindelse slået til</span></div>
           <div class="eat">
             <span>Mandag til torsdag</span><select class="inp" id="eatHv" aria-label="Spisetid hverdage"><option>17:00</option><option selected>17:30</option><option>18:00</option><option>18:30</option></select>
             <span>Fredag</span><select class="inp" id="eatFr" aria-label="Spisetid fredag"><option>17:30</option><option selected>18:00</option><option>18:30</option></select>
@@ -1746,8 +1748,10 @@ button.pill{min-height:44px;padding-inline:12px}
           <div class="field">Tid til at dække bord og rydde lidt op <output class="tab" id="bufOut" style="color:var(--ink)">15 min</output><input type="range" id="bufRange" min="0" max="30" step="5" value="15" aria-label="Buffer"></div>
           <div class="eat"><span>Påmind mig</span><select class="inp" id="remWhen" aria-label="Hvornår påmindes"><option value="0" selected>Når vi skal starte</option><option value="10">10 min før start</option><option value="20">20 min før start</option></select></div>
           <div class="eat"><span>Hvem får påmindelsen?</span><select class="inp" aria-label="Hvem"><option>Den der laver mad</option><option>Begge voksne</option></select></div>
-          <p class="small muted" style="margin:0">Madro flytter spisetiden, når kalenderen kræver det. Tirsdag bliver den fx 18:30 efter Ellas træning.</p>
+          <p class="small muted" style="margin:0">Når kalenderen siger noget andet, spørger vi: "Ella har træning til 18. Skal I spise 18:30 tirsdag?"</p>
         </div>
+        <details class="more">
+          <summary>Flere valg: hvem laver mad, måltider og perioder</summary>
         <div class="card" style="display:flex;flex-direction:column;gap:10px">
           <b>Hvem laver mad?</b>
           <span class="small muted">Alle voksne og unge kan være kok. Som standard den, der er hjemme ifølge kalenderen. Kokken kan altid spørge "Kan nogen tage over?" med ét tryk.</span>
@@ -1772,6 +1776,7 @@ button.pill{min-height:44px;padding-inline:12px}
           <div class="chips" id="periodChips"><button class="chip" data-per="ram" aria-pressed="false">Ramadan</button><button class="chip" data-per="jul" aria-pressed="false">Jul</button><button class="chip" data-per="som" aria-pressed="false">Sommerferie</button><button class="chip" data-per="eks" aria-pressed="false">Eksamen</button></div>
           <span class="small muted" id="periodTxt">En periode kan ændre spisetid, måltider og regler i en afgrænset tid.</span>
         </div>
+        </details>
       </section>
 
       <!-- Konto og abonnement -->
@@ -1779,7 +1784,7 @@ button.pill{min-height:44px;padding-inline:12px}
         <button class="back" data-go="mere"><svg class="ic" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>Indstillinger</button>
         <div class="top"><div><div class="eyebrow">Mads Holm · mads@…</div><h1>Konto og abonnement</h1></div></div>
         <div class="plan-tier"><div><span class="small" style="opacity:.7">Gratis prøve · dag 12 af 30</span><div class="big3">Familie</div><span class="small" style="opacity:.7">Alle konti i familien</span></div><div style="text-align:right"><b class="tab" style="font-size:22px">39 kr</b><br><span class="small" style="opacity:.7">pr. måned</span></div></div>
-        <div class="card row between"><span><b>Sparet med Madro indtil nu</b><br><span class="small muted">På tilbud og hamstring siden 4. oktober</span></span><b class="tab" style="font-size:22px">512 kr</b></div>
+        <div class="card row between"><span><b>Sparet på tilbud indtil nu</b><br><span class="small muted">Førpris minus det, I betalte, vare for vare, siden 4. oktober</span></span><b class="tab" style="font-size:22px">512 kr</b></div>
         <button class="btn beet" data-toast="Betaling via MobilePay eller kort. Første træk 3. november.">Fortsæt efter prøven</button>
         <p class="small muted" style="margin:0">Bor du alene? Så er Madro gratis med plan, liste og tilbud fra alle butikker. Husstande med flere får plan og liste med én butik gratis.</p>
         <div class="setgroup"><h4>Din konto</h4>
@@ -1800,7 +1805,7 @@ button.pill{min-height:44px;padding-inline:12px}
           <button class="chip" aria-pressed="false" data-f="hurtig">Under 30 min</button><button class="chip" aria-pressed="false" data-f="born">Børnene elsker</button><button class="chip" aria-pressed="false" data-f="veg">Vegetar</button>
         </div>
         <div class="card" style="padding:2px 14px" id="recList"></div>
-        <p class="small muted" style="margin:0">Madro bruger favoritter og bedømmelser, når ugens plan laves. Opskrifter med en registreret allergi markeres.</p>
+        <p class="small muted" style="margin:0">Jeres favoritter og tommelfingre bruges, når næste uges forslag laves. Opskrifter med en registreret allergi markeres.</p>
       </section>
 
       <!-- Tilføj opskrift -->
@@ -2194,7 +2199,7 @@ button.pill{min-height:44px;padding-inline:12px}
         <div class="sheet" role="dialog" aria-label="Ændringer i planen">
           <div class="grab"></div>
           <h3>Sådan ændres ugen</h3>
-          <p class="small muted" style="margin:0">I spiser ude mandag. Madro flytter kyllingen, så den ikke går til spilde.</p>
+          <p class="small muted" style="margin:0">I spiser ude mandag. Skal kyllingen flyttes til tirsdag, så den ikke går til spilde?</p>
           <div><div class="diff"><small>Man</small><span><s>Kyllingelår i ovn</s><br>Ude at spise</span></div>
           <div class="diff"><small>Tor</small><span><s>Fiskefrikadeller</s><br>Kyllingelår i ovn (holder til torsdag)</span></div>
           <div class="diff"><small>Uge 44</small><span>Fiskefrikadeller flyttes i fryseren til næste uge</span></div></div>
@@ -2745,11 +2750,11 @@ button.pill{min-height:44px;padding-inline:12px}
     const ao=t.closest('[data-autoopt]'); if(ao){document.querySelectorAll('[data-autoopt]').forEach(x=>x.setAttribute('aria-pressed',x===ao));
       const a=ao.dataset.autoopt==='a';document.querySelectorAll('#autoSeg button').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.am==='a')===a));setAutoTxt(a);return}
     const am=t.closest('#autoSeg button'); if(am){const a=am.dataset.am==='a';document.querySelectorAll('[data-autoopt]').forEach(x=>x.setAttribute('aria-pressed',(x.dataset.autoopt==='a')===a));setAutoTxt(a);
-      setTimeout(()=>toast(a?'Madro laver selv næste uges plan, når aviserne er ude.':'Madro venter på, at I trykker Lav ny plan.'),0)}
+      setTimeout(()=>toast(a?'Forslaget kommer fredag, når aviserne er ude.':'Intet forslag, før I beder om det.'),0)}
     const g=t.closest('[data-go="onbInv"]'); if(g){clearTimeout(lineTimer);lineTimer=setTimeout(()=>{const x=document.getElementById('invLineTxt');if(!x||document.querySelector('[data-screen="onbInv"]').hidden)return;
-      x.textContent='Har tilsluttet sig med Google';const pl=document.getElementById('invLinePill');pl.className='pill p-leaf';pl.textContent='Voksen';toast('Line har tilsluttet sig Familien Holm')},2600)}
+      x.textContent='Har tilsluttet sig med Google';const pl=document.getElementById('invLinePill');pl.className='pill p-line';pl.textContent='Voksen';toast('Line har tilsluttet sig Familien Holm')},2600)}
   },true);
-  function setAutoTxt(a){const el=document.getElementById('autoTxt');if(el)el.textContent=a?'Madro laver næste uges plan, når alle fire butikkers aviser er ude. Senest lørdag kl. 07.':'Ingen plan laves af sig selv. Tryk Lav ny plan nu, når det passer jer. Madro bruger de tilbud, der gælder den dag, og husker hvornår de udløber.'}
+  function setAutoTxt(a){const el=document.getElementById('autoTxt');if(el)el.textContent=a?'Forslaget til næste uge kommer fredag kl. 08, når butikkernes aviser er ude. Én voksen siger "Det gør vi" eller bytter.':'Intet forslag før I beder om det. Tryk Lav et forslag nu, når det passer jer. Tilbuddene, der gælder den dag, bruges, og udløbsdatoen huskes.'}
 
 
 
@@ -2797,8 +2802,8 @@ button.pill{min-height:44px;padding-inline:12px}
   // ---------- v12: persona-rapporten ----------
   const BR={
     tid:['Ingen tid','Retter på under 20 minutter. Kyllingen flyttes til onsdag og holder til fredag.',[['Omelet med kartofler og spinat','10 min','ok','Alt er hjemme'],['Rugbrød med fiskefrikadeller','5 min · fra fryseren','ok','Alt er hjemme'],['Pasta med pesto og ærter','15 min','miss','Mangler 1 vare: ærter']]],
-    faerre:['Vi er færre','Madro regner med 3 i stedet for 6.',[['Lav halv portion','Resten af kyllingen bruges torsdag','ok','Alt er hjemme'],['Lav det hele og frys halvdelen','2 portioner til en travl dag','ok','Alt er hjemme'],['Spring over, og flyt retten','Kyllingelår flyttes til tirsdag','ok','Intet går til spilde']]],
-    flere:['Vi bliver flere','Madro regner med 9 i stedet for 6.',[['Gør retten større','+1 kg kartofler og flere rodfrugter','ok','Alt er hjemme'],['Tilføj ris og en salat','+0 kr','miss','Mangler 1 vare: agurk'],['Køb én pakke kyllingelår mere','39 kr i Rema 1000, åben til 22','miss','Kræver en tur i butikken']]],
+    faerre:['Vi er færre','Så I er 3 i stedet for 6.',[['Lav halv portion','Resten af kyllingen bruges torsdag','ok','Alt er hjemme'],['Lav det hele og frys halvdelen','2 portioner til en travl dag','ok','Alt er hjemme'],['Spring over, og flyt retten','Kyllingelår flyttes til tirsdag','ok','Intet går til spilde']]],
+    flere:['Vi bliver flere','Så I er 9 i stedet for 6.',[['Gør retten større','+1 kg kartofler og flere rodfrugter','ok','Alt er hjemme'],['Tilføj ris og en salat','+0 kr','miss','Mangler 1 vare: agurk'],['Køb én pakke kyllingelår mere','39 kr i Rema 1000, åben til 22','miss','Kræver en tur i butikken']]],
     syg:['Nogen er syge','Mildt, nemt og noget, der kan vente.',[['Kyllingesuppe med ris og gulerødder','Bruger kyllingen · 40 min · mild','ok','Alt er hjemme'],['Havregrød til den syge, resten som planlagt','Havregryn og bananer','ok','Alt er hjemme'],['Spring over i dag','Retten flyttes til i morgen','ok','Intet går til spilde']]],
     frys:['Kyllingen er stadig frossen','Tre veje, så I stadig spiser i aften.',[['Tø kyllingen op i koldt vand','1 time · I spiser 18:15 i stedet for 17:30','ok','Alt er hjemme'],['Byt med onsdag','Pasta med oksekød, kødet tøs i mikroovnen','ok','Alt er hjemme'],['Fiskefrikadeller fra fryseren','Kan steges frosne · 25 min','ok','Alt er hjemme']]],
     vare:['Der mangler en vare','Rodfrugterne er ikke hjemme. Madro finder noget med samme rolle.',[['Brug kartofler og løg','Samme ovntid','ok','Alt er hjemme'],['Sæt det på listen til Line','Line er i Netto nu og får besked','miss','Kræver en tur i butikken'],['Byt til kylling i karry med ris','Samme kylling, ingen rodfrugter','ok','Alt er hjemme']]],
@@ -3467,7 +3472,7 @@ button.pill{min-height:44px;padding-inline:12px}
 
   /* ---- sidepanel: opstart, fredag og tomme tilstande ---- */
   { const va=$('.side .viewas');const m=seen()?'daily':'first';
-    va.insertAdjacentHTML('afterend','<div class="v15side"><h2>Opstart</h2><div class="seg" id="splashMode" role="group" aria-label="Vis opstarten som">'+[['first','Første gang'],['daily','Hver dag'],['reduced','Reduceret']].map(([k,l])=>'<button aria-pressed="'+(k===m)+'" data-m="'+k+'">'+l+'</button>').join('')+'</div><p class="small" style="margin:0;opacity:.75">Tryk på telefonen for at springe over. Reduceret viser, hvad man ser med reduceret bevægelse.</p></div>');
+    va.insertAdjacentHTML('afterend','<div class="v15side"><h2>Opstart</h2><div class="seg" id="splashMode" role="group" aria-label="Vis opstarten som">'+[['first','Første gang'],['daily','Hver dag'],['reduced','Reduceret']].map(([k,l])=>'<button aria-pressed="'+(k===m)+'" data-m="'+k+'">'+l+'</button>').join('')+'</div><p class="small" style="margin:0;color:var(--muted)">Tryk på telefonen for at springe over. Reduceret viser, hvad man ser med reduceret bevægelse.</p></div>');
     const fl=document.getElementById('flow'),gs=$$('.grp',fl);
     gs[0].insertAdjacentHTML('afterend','<li><button data-v15="splash"><span>0</span>Opstart</button></li>');
     const td=$('button[data-go="idag"]',fl).closest('li');td.insertAdjacentHTML('afterend','<li><button data-v15="fri"><span>3b</span>Ugen er klar (fredag)</button></li>');

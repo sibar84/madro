@@ -314,7 +314,7 @@ function PlanPrice({ cost, budget, onSetBudget }: { cost: number; budget: number
         {budget === null
           ? 'Et skøn ud fra retternes kød og fisk. Med et madbudget holder planen sig til det.'
           : over
-            ? 'Lav planen igen, så leder Madro efter billigere retter, der passer til jeres hensyn.'
+            ? 'Lav planen igen med billigere retter, der passer til jeres hensyn.'
             : 'Et skøn ud fra retternes kød og fisk og halvdelen af det, der er tilbage af madbudgettet.'}
       </ThemedText>
       {budget === null && onSetBudget && <Button title="Sæt madbudget" variant="secondary" onPress={onSetBudget} />}
