@@ -165,3 +165,24 @@ export function isMainIngredient(name: string, mainProtein: string): boolean {
     return p.length > 2 && (item.includes(p) || p.includes(item));
   });
 }
+
+/**
+ * Hele listen som tekst, gang for gang, til at sende i en besked eller sætte ind hos en netbutik.
+ * Kun det, der mangler, kommer med. Noter står i parentes.
+ */
+export function listAsText(
+  items: { name: string; category: string; note?: string | null }[],
+  title = 'Indkøb',
+): string {
+  const sorted = byAisle(items);
+  const lines = [title];
+  for (const [code, label] of CATEGORIES) {
+    const inAisle = sorted.filter((i) => i.category === code);
+    if (inAisle.length === 0) continue;
+    lines.push('', label);
+    for (const i of inAisle) lines.push(`- ${i.name}${i.note?.trim() ? ` (${i.note.trim()})` : ''}`);
+  }
+  const unknown = sorted.filter((i) => !CATEGORIES.some(([code]) => code === i.category));
+  if (unknown.length) lines.push('', 'Andet', ...unknown.map((i) => `- ${i.name}`));
+  return lines.join('\n');
+}

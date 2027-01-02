@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
-import { buildList, byAisle, categoryOf, cleanName, isMainIngredient, substituteFor } from './list.ts';
+import { buildList, byAisle, categoryOf, cleanName, isMainIngredient, listAsText, substituteFor } from './list.ts';
 
 const catalog: { name: string; main_protein: string; ingredients: string[] }[] = JSON.parse(
   readFileSync(new URL('../../../../supabase/catalog/startkatalog.json', import.meta.url), 'utf8'),
@@ -103,5 +103,26 @@ describe('udsolgt', () => {
     assert.equal(isMainIngredient('Æg', 'Skinke, æg'), false);
     assert.equal(isMainIngredient('Skinke', 'Skinke, æg'), true);
     assert.equal(isMainIngredient('Broccoli', 'Kylling'), false);
+  });
+});
+
+describe('hele listen som tekst', () => {
+  test('gang for gang, med noter, uden tomme gange', () => {
+    const text = listAsText(
+      [
+        { name: 'Letmælk', category: 'mejeri', note: null },
+        { name: 'Gulerødder', category: 'frugt_groent', note: ' 1 kg ' },
+        { name: 'Hakket oksekød', category: 'koed_fisk' },
+      ],
+      'Indkøb uge 1',
+    );
+    const lines = text.split('\n');
+    assert.equal(lines[0], 'Indkøb uge 1');
+    assert.ok(lines.includes('- Gulerødder (1 kg)'));
+    assert.ok(lines.indexOf('- Gulerødder (1 kg)') < lines.indexOf('- Letmælk'));
+    assert.ok(!text.includes('Frost'));
+  });
+  test('tom liste giver kun titlen', () => {
+    assert.equal(listAsText([]), 'Indkøb');
   });
 });
