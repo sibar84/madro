@@ -136,7 +136,7 @@ export function Kitchen() {
             </View>
           </View>
 
-          <View style={styles.timeline} accessibilityRole="list">
+          <View style={styles.timeline} role="list">
             <TimeRow time={startTime(dinner, dish.effort)} label="Gå i gang" />
             <TimeRow time={dinner} label="Maden er klar" />
           </View>
@@ -220,7 +220,7 @@ function UseFirst({ item, date }: { item: PantryItem; date: string }) {
 
 function TimeRow({ time, label }: { time: string; label: string }) {
   return (
-    <View style={styles.timeRow} accessibilityRole="text" accessibilityLabel={`${label} kl. ${clock(time)}`}>
+    <View style={styles.timeRow} role="listitem" accessibilityLabel={`${label} kl. ${clock(time)}`}>
       <ThemedText type="head" style={styles.time}>
         {clock(time)}
       </ThemedText>

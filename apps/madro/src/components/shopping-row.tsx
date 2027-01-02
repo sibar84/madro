@@ -38,8 +38,8 @@ export function ShoppingRow({ item, onChange, substitute, onSwapDish }: Shopping
     <View style={[styles.row, { backgroundColor: theme.card, borderColor: theme.line }]}>
       <View style={styles.main}>
         <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked }}
+          role="checkbox"
+          aria-checked={checked}
           accessibilityLabel={item.name}
           accessibilityHint={note || undefined}
           onPress={() => onChange({ checked_at: checked ? null : new Date().toISOString() })}

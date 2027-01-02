@@ -31,3 +31,8 @@ npm ci
 # 905 -> 745 KB gzip (målt 2027-01-01). Slå de to linjer fra, hvis webappen opfører sig mærkeligt.
 EXPO_UNSTABLE_METRO_OPTIMIZE_GRAPH=1 EXPO_UNSTABLE_TREE_SHAKING=1 \
   npx expo export --platform web --output-dir ../../_site/app
+
+# Appen er på dansk. Expo skriver lang="en" i skabelonen, så skærmlæsere læste
+# dansk med engelsk udtale, og lange ord blev ikke delt med bindestreg.
+sed -i 's/<html lang="en"/<html lang="da"/' ../../_site/app/index.html
+grep -q '<html lang="da"' ../../_site/app/index.html

@@ -75,9 +75,9 @@ export function RateMeal({ dishes, persons }: { dishes: Map<string, CatalogDish>
       </ThemedText>
       <ThemedText type="title">Hvordan smagte {meal.dish.name.charAt(0).toLowerCase() + meal.dish.name.slice(1)}?</ThemedText>
 
-      <View style={styles.list} accessibilityRole="list">
+      <View style={styles.list} role="list">
         {meal.eaters.map((person) => (
-          <View key={person.id} style={styles.row}>
+          <View key={person.id} style={styles.row} role="listitem">
             <ThemedText style={styles.name}>{person.display_name}</ThemedText>
             <Thumb
               up
