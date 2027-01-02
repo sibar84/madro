@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
-import { buildList, byAisle, categoryOf, cleanName, isMainIngredient, listAsText, substituteFor } from './list.ts';
+import { buildList, byAisle, categoryOf, cleanName, formatAmount, isMainIngredient, listAsText, perPortion, substituteFor } from './list.ts';
 
 const catalog: { name: string; main_protein: string; ingredients: string[] }[] = JSON.parse(
   readFileSync(new URL('../../../../supabase/catalog/startkatalog.json', import.meta.url), 'utf8'),
@@ -124,5 +124,42 @@ describe('hele listen som tekst', () => {
   });
   test('tom liste giver kun titlen', () => {
     assert.equal(listAsText([]), 'Indkøb');
+  });
+});
+
+describe('mængder', () => {
+  test('kendte varer får en mængde pr. portion, valg og ukendte gør ikke', () => {
+    assert.deepEqual(perPortion('Hakket oksekød'), { value: 125, unit: 'g' });
+    assert.deepEqual(perPortion('Kyllingefilet'), { value: 125, unit: 'g' });
+    assert.deepEqual(perPortion('Ris'), { value: 75, unit: 'g' });
+    assert.deepEqual(perPortion('Løg'), { value: 0.5, unit: 'stk' });
+    assert.equal(perPortion('Hvidløg'), null);
+    assert.equal(perPortion('Ris eller kartofler'), null);
+    assert.equal(perPortion('fløde/sauce'), null);
+    assert.equal(perPortion('Karry'), null);
+    assert.deepEqual(perPortion('Hytteost'), { value: 60, unit: 'g' });
+    assert.deepEqual(perPortion('Ost'), { value: 30, unit: 'g' });
+  });
+  test('runder op til noget, man kan købe', () => {
+    assert.equal(formatAmount({ value: 412.5, unit: 'g' }), '450 g');
+    assert.equal(formatAmount({ value: 1237.5, unit: 'g' }), '1,3 kg');
+    assert.equal(formatAmount({ value: 1.5, unit: 'stk' }), '2 stk');
+    assert.equal(formatAmount({ value: 160, unit: 'ml' }), '2 dl');
+    assert.equal(formatAmount({ value: 1200, unit: 'ml' }), '1,25 l');
+  });
+  test('listen lægger dagene sammen, og en dag uden portioner fjerner mængden', () => {
+    const items = buildList(
+      [
+        { weekday: 2, ingredients: ['Hakket oksekød', 'karry'], portions: 3.2 },
+        { weekday: 4, ingredients: ['Hakket oksekød'], portions: 2 },
+        { weekday: 5, ingredients: ['Kartofler'], portions: 2 },
+        { weekday: 6, ingredients: ['Kartofler'] },
+      ],
+      [],
+    );
+    const note = (n: string) => items.find((i) => i.name === n)?.note;
+    assert.equal(note('Hakket oksekød'), 'ca. 650 g · tirsdag og torsdag');
+    assert.equal(note('Karry'), 'tirsdag');
+    assert.equal(note('Kartofler'), 'fredag og lørdag');
   });
 });

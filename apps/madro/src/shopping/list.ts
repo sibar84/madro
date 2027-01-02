@@ -53,6 +53,8 @@ export type PlanDay = {
   /** 1 = mandag. */
   weekday: number;
   ingredients: string[];
+  /** Portioner den dag (voksen 1, barn 0,6, lille barn 0,3). Uden dem får varerne ingen mængde. */
+  portions?: number;
 };
 
 export type Staple = { name: string; category: Category };
@@ -78,16 +80,22 @@ function joinDays(days: number[]): string {
  * én gang som fast vare.
  */
 export function buildList(days: PlanDay[], staples: Staple[]): WantedItem[] {
-  const byKey = new Map<string, { name: string; days: number[] }>();
+  const byKey = new Map<string, { name: string; days: number[]; amount: Amount | null; unknown: boolean }>();
   for (const day of days) {
     for (const raw of day.ingredients) {
       const name = cleanName(raw);
       if (!name) continue;
-      const entry = byKey.get(keyOf(name)) ?? { name, days: [] };
+      const entry = byKey.get(keyOf(name)) ?? { name, days: [], amount: null, unknown: false };
       entry.days.push(day.weekday);
+      const per = day.portions ? perPortion(name) : null;
+      if (per && !entry.unknown) entry.amount = addAmounts(entry.amount, { value: per.value * day.portions!, unit: per.unit });
+      // Én dag uden mængde gør den samlede mængde for lille, så hellere ingen.
+      else entry.unknown = true;
       byKey.set(keyOf(name), entry);
     }
   }
+  const noteFor = (entry: { days: number[]; amount: Amount | null; unknown: boolean }) =>
+    [entry.amount && !entry.unknown ? `ca. ${formatAmount(entry.amount)}` : '', joinDays(entry.days)].filter(Boolean).join(' · ');
 
   const items: WantedItem[] = [];
   const stapleKeys = new Set<string>();
@@ -96,11 +104,11 @@ export function buildList(days: PlanDay[], staples: Staple[]): WantedItem[] {
     if (!name || stapleKeys.has(keyOf(name))) continue;
     stapleKeys.add(keyOf(name));
     const planned = byKey.get(keyOf(name));
-    items.push({ name, category: staple.category, source: 'staple', note: planned ? joinDays(planned.days) : '' });
+    items.push({ name, category: staple.category, source: 'staple', note: planned ? noteFor(planned) : '' });
   }
   for (const [key, entry] of byKey) {
     if (stapleKeys.has(key)) continue;
-    items.push({ name: entry.name, category: categoryOf(entry.name, 'kolonial'), source: 'plan', note: joinDays(entry.days) });
+    items.push({ name: entry.name, category: categoryOf(entry.name, 'kolonial'), source: 'plan', note: noteFor(entry) });
   }
   return items;
 }
@@ -185,4 +193,76 @@ export function listAsText(
   const unknown = sorted.filter((i) => !CATEGORIES.some(([code]) => code === i.category));
   if (unknown.length) lines.push('', 'Andet', ...unknown.map((i) => `- ${i.name}`));
   return lines.join('\n');
+}
+
+/*
+ * Omtrentlige mængder. Kataloget har ingen mængder, så de regnes ud fra varen og
+ * antal portioner (voksen 1, barn 0,6, lille barn 0,3 som i planen). Kun varer, vi
+ * kender, får en mængde; hellere ingen end en forkert.
+ */
+
+export type Unit = 'g' | 'ml' | 'stk';
+export type Amount = { value: number; unit: Unit };
+
+type AmountRule = { words: string[]; whole?: boolean; per: number; unit: Unit };
+
+// Første regel, der passer, vinder. Derfor står de mest specifikke først.
+const AMOUNT_RULES: AmountRule[] = [
+  { words: ['hytteost', 'flødeost', 'smøreost'], per: 60, unit: 'g' },
+  { words: ['bacon'], per: 40, unit: 'g' },
+  { words: ['pølse'], per: 2, unit: 'stk' },
+  { words: ['skinke'], per: 60, unit: 'g' },
+  { words: ['fløde'], per: 50, unit: 'ml' },
+  {
+    words: ['hakket', 'kødbolle', 'fars', 'kylling', 'høns', 'okse', 'svin', 'mørbrad', 'kotelet', 'medister', 'kalv', 'lam', 'kalkun', 'spareribs', 'flæsk', 'frikadelle'],
+    per: 125,
+    unit: 'g',
+  },
+  { words: ['laks', 'torsk', 'kuller', 'sej', 'rødspætte', 'fisk', 'rejer'], per: 125, unit: 'g' },
+  { words: ['kartof'], per: 250, unit: 'g' },
+  { words: ['pasta', 'spaghetti', 'nudler', 'makaroni', 'penne', 'suppehorn', 'fusilli', 'tagliatelle', 'lasagneplade'], per: 100, unit: 'g' },
+  { words: ['ris'], whole: true, per: 75, unit: 'g' },
+  { words: ['løg'], whole: true, per: 0.5, unit: 'stk' },
+  { words: ['gulerod', 'gulerødder'], per: 1, unit: 'stk' },
+  { words: ['peberfrugt'], per: 0.5, unit: 'stk' },
+  { words: ['æg'], whole: true, per: 1, unit: 'stk' },
+  { words: ['ost'], whole: true, per: 30, unit: 'g' },
+  { words: ['ærter', 'majs'], per: 50, unit: 'g' },
+];
+
+const wordsOf = (name: string) => name.toLowerCase().split(/[^a-zæøåé]+/).filter(Boolean);
+
+/** Mængden til én portion, eller null hvis varen er ukendt eller et valg ("ris eller kartofler"). */
+export function perPortion(name: string): Amount | null {
+  const lower = name.toLowerCase();
+  if (/\beller\b|\/|\bevt\b/.test(lower)) return null;
+  const words = wordsOf(lower);
+  for (const rule of AMOUNT_RULES) {
+    const hit = rule.whole
+      ? rule.words.some((w) => words.includes(w))
+      : rule.words.some((w) => words.some((word) => word.includes(w)));
+    if (hit) return { value: rule.per, unit: rule.unit };
+  }
+  return null;
+}
+
+/** Lægger mængder sammen. Forskellige enheder giver ingen samlet mængde. */
+export function addAmounts(a: Amount | null, b: Amount | null): Amount | null {
+  if (!a) return b;
+  if (!b) return a;
+  return a.unit === b.unit ? { value: a.value + b.value, unit: a.unit } : null;
+}
+
+const decimal = (n: number) => String(n).replace('.', ',');
+
+/** Rundet op til noget, man kan købe: 50 g, hele dl, hele stk, og kg over 1000 g. */
+export function formatAmount(amount: Amount): string {
+  const { value, unit } = amount;
+  if (unit === 'stk') return `${Math.max(1, Math.ceil(value - 1e-9))} stk`;
+  if (unit === 'ml') {
+    const dl = Math.max(1, Math.ceil(value / 100 - 1e-9));
+    return dl >= 10 ? `${decimal(Math.ceil(dl / 2.5) / 4)} l` : `${dl} dl`;
+  }
+  if (value >= 1000) return `${decimal(Math.ceil(value / 100 - 1e-9) / 10)} kg`;
+  return `${Math.max(50, Math.ceil(value / 50 - 1e-9) * 50)} g`;
 }
