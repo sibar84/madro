@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { deleteConsequences, DELETE_CONFIRM_WORD, isDeleteConfirmed, type DeleteWhat } from '@/account/confirm';
 import { Button } from '@/components/button';
+import { PasswordField } from '@/components/password-field';
 import { Notice } from '@/components/notice';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
@@ -11,6 +12,8 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { countMembers, deleteData, loginNotice } from '@/lib/account';
+import { PASSWORD_MIN, passwordProblem } from '@/lib/auth';
+import { errorText } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 import { useHousehold } from '@/providers/household';
 import { useSession } from '@/providers/session';
@@ -62,6 +65,8 @@ export function Account() {
 
       <Button title="Log ud" variant="secondary" onPress={() => supabase.auth.signOut()} />
 
+      <PasswordPanel google={!!session?.user.identities?.some((i) => i.provider === 'google')} />
+
       <View style={styles.section}>
         <ThemedText type="title">Slet data</ThemedText>
         <ThemedText themeColor="textSecondary">
@@ -89,6 +94,65 @@ export function Account() {
         onConfirm={() => confirmDelete('account')}
       />
     </Screen>
+  );
+}
+
+/** Vælg eller skift adgangskode, så man også kan logge ind uden en kode på mail. */
+function PasswordPanel({ google }: { google: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const problem = password ? passwordProblem(password) : null;
+
+  async function save() {
+    setBusy(true);
+    setError(null);
+    const { error } = await supabase.auth.updateUser({ password });
+    setBusy(false);
+    if (error) {
+      setError(errorText(error));
+      return;
+    }
+    setSaved(true);
+    setOpen(false);
+    setPassword('');
+  }
+
+  return (
+    <View style={styles.section}>
+      <ThemedText type="title">Login</ThemedText>
+      <ThemedText themeColor="textSecondary">
+        {google ? 'Du kan logge ind med Google. ' : ''}Med en adgangskode kan du logge ind med din e-mail uden at vente på en kode.
+      </ThemedText>
+      {saved && <Notice tone="info">Adgangskoden er gemt.</Notice>}
+      {open ? (
+        <View style={styles.form}>
+          <PasswordField
+            kind="new"
+            label="Ny adgangskode"
+            hint={problem ?? `Mindst ${PASSWORD_MIN} tegn.`}
+            value={password}
+            onChangeText={setPassword}
+            editable={!busy}
+            onSubmitEditing={() => !passwordProblem(password) && save()}
+          />
+          <Button title="Gem adgangskoden" variant="ink" onPress={save} loading={busy} disabled={!!passwordProblem(password)} />
+          <Button title="Fortryd" variant="secondary" onPress={() => setOpen(false)} disabled={busy} />
+          {error && <Notice>{error}</Notice>}
+        </View>
+      ) : (
+        <Button
+          title="Vælg en ny adgangskode …"
+          variant="secondary"
+          onPress={() => {
+            setOpen(true);
+            setSaved(false);
+          }}
+        />
+      )}
+    </View>
   );
 }
 
@@ -165,6 +229,10 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
     padding: Spacing.four,
     gap: Spacing.two,
+  },
+  form: {
+    gap: Spacing.three,
+    marginTop: Spacing.two,
   },
   section: {
     gap: Spacing.one,

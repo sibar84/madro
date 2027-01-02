@@ -70,6 +70,7 @@ function RootNavigator() {
         <Stack.Screen name="(auth)/login" />
       </Stack.Protected>
       <Stack.Screen name="invitation" />
+      <Stack.Screen name="auth-callback" />
     </Stack>
   );
 }
