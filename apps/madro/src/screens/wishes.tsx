@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Plate } from '@/components/brand/snit';
 import { Ring } from '@/components/brand/ring';
@@ -141,7 +141,7 @@ export function Wishes({ weekStart }: { weekStart: string }) {
                   </View>
                 )}
               </View>
-              <ThemedText type="sub" numberOfLines={3} style={styles.name}>
+              <ThemedText type="sub" numberOfLines={4} style={styles.name}>
                 {dish.name}
               </ThemedText>
             </Pressable>
@@ -201,5 +201,7 @@ const styles = StyleSheet.create({
   },
   name: {
     textAlign: 'center',
+    // Lange danske ord ("Hytteostpizza") deles med bindestreg i stedet for midt i ordet.
+    ...(Platform.OS === 'web' ? ({ hyphens: 'auto' } as object) : null),
   },
 });

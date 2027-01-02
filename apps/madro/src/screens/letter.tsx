@@ -86,7 +86,7 @@ export function Letter() {
 
   return (
     <Screen title="Ugebrevet" subtitle={title}>
-      <View style={styles.week} accessibilityRole="list">
+      <View style={styles.week} role="list">
         {plan.days.map((day) => {
           const dish = day.dishId ? dishes.get(day.dishId) : undefined;
           const t = thumbs.get(day.date);
@@ -96,6 +96,7 @@ export function Letter() {
             <View
               key={day.date}
               style={styles.day}
+              role="listitem"
               accessibilityLabel={`${WEEKDAYS_SHORT[day.weekday - 1]}: ${dish?.name ?? 'ingen aftensmad'}${up ? `, ${up} tommel op` : ''}${down ? `, ${down} tommel ned` : ''}`}>
               {dish ? <Plate dish={dish.name} size={40} /> : <View style={[styles.empty, { borderColor: theme.line }]} />}
               <ThemedText type="foot" themeColor="textSecondary">
