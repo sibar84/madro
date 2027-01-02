@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Offer } from '@/planner/engine';
 
-export type OfferRow = Offer & { source: 'family' | 'licence' };
+export type OfferRow = Offer & { source: 'family' | 'licence'; flyer_source_id: string | null };
 
 const toOffer = (r: OfferRow): OfferRow => ({
   ...r,
@@ -17,7 +17,7 @@ const toOffer = (r: OfferRow): OfferRow => ({
 export async function fetchOffers(from: string, to: string): Promise<OfferRow[]> {
   const { data, error } = await supabase
     .from('offers')
-    .select('id, source, store, product, price, normal_price, valid_from, valid_to')
+    .select('id, source, store, product, price, normal_price, valid_from, valid_to, flyer_source_id')
     .gte('valid_to', from)
     .lte('valid_from', to)
     .order('valid_to')

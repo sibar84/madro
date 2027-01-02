@@ -5,6 +5,7 @@ import { weeklyDinnerBudget } from '@/economy/budget';
 import { fetchReceipts, spendLines } from '@/lib/economy';
 import { errorText } from '@/lib/errors';
 import { fetchRatings } from '@/lib/household';
+import { refreshStaleFlyers } from '@/lib/flyers';
 import { fetchOffers } from '@/lib/offers';
 import {
   agreeWeekPlan,
@@ -117,10 +118,18 @@ export function useMealPlan(weekStart: string): MealPlanState {
         })
         .catch((e) => current && setError(errorText(e)))
         .finally(() => current && setLoading(false));
+      // Ugens aviser læses af sig selv, når de er over tre dage gamle. Kommer der nye
+      // tilbud, hentes de, så den næste plan bruger dem. En fejl her stopper ikke planen.
+      if (household?.role === 'owner' || household?.role === 'adult') {
+        refreshStaleFlyers(householdId)
+          .then((count) => (count > 0 ? fetchOffers(weekStart, addDays(weekStart, 6)) : null))
+          .then((o) => current && o && setOffers(o))
+          .catch(() => {});
+      }
       return () => {
         current = false;
       };
-    }, [householdId, weekStart, household?.food_budget, household?.payday]),
+    }, [householdId, weekStart, household?.food_budget, household?.payday, household?.role]),
   );
 
   const input = useCallback(

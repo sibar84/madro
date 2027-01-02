@@ -14,6 +14,16 @@ import { Radius, Spacing } from '@/constants/theme';
 import { kroner, parseKroner, shortDate } from '@/economy/budget';
 import { errorText } from '@/lib/errors';
 import { today } from '@/lib/meal-plan';
+import {
+  addFlyerSource,
+  fetchFlyerSources,
+  flyerStatusText,
+  readErrorText,
+  readFlyer,
+  refreshStaleFlyers,
+  removeFlyerSource,
+  type FlyerSource,
+} from '@/lib/flyers';
 import { addOffer, fetchOffers, removeOffer, type OfferRow } from '@/lib/offers';
 import { addDays, mondayOf } from '@/planner/engine';
 import { useHousehold } from '@/providers/household';
@@ -46,6 +56,12 @@ export function Offers() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  const [sources, setSources] = useState<FlyerSource[]>([]);
+  const [sourceStore, setSourceStore] = useState('');
+  const [sourceUrl, setSourceUrl] = useState('');
+  const [reading, setReading] = useState<string | null>(null);
+  const [flyerMessage, setFlyerMessage] = useState<string | null>(null);
+
   const load = useCallback(() => {
     fetchOffers(today(), addDays(today(), 60))
       .then((list) => {
@@ -54,9 +70,84 @@ export function Offers() {
       })
       .catch((e) => setError(errorText(e)))
       .finally(() => setLoading(false));
-  }, []);
+    if (household) fetchFlyerSources(household.id).then(setSources).catch(() => setSources([]));
+  }, [household]);
 
   useFocusEffect(load);
+
+  // Aviser over tre dage gamle læses af sig selv, når skærmen åbnes.
+  useFocusEffect(
+    useCallback(() => {
+      if (!household || !canEdit) return;
+      let current = true;
+      refreshStaleFlyers(household.id)
+        .then(() => current && load())
+        .catch(() => {});
+      return () => {
+        current = false;
+      };
+    }, [household, canEdit, load]),
+  );
+
+  async function onAddSource() {
+    if (!household) return;
+    const url = sourceUrl.trim();
+    if (!sourceStore.trim()) return setFlyerMessage('Vælg eller skriv butikken.');
+    if (!/^https:\/\/\S+\.\S+/.test(url)) return setFlyerMessage('Linket skal starte med https://.');
+    setFlyerMessage(null);
+    setReading('ny');
+    try {
+      await addFlyerSource(household.id, sourceStore.trim(), url);
+      setSourceUrl('');
+      setSourceStore('');
+      const list = await fetchFlyerSources(household.id);
+      setSources(list);
+      const added = list.find((s) => s.url === url);
+      if (added) await readOne(added);
+    } catch (e) {
+      setFlyerMessage(/duplicate|unique/i.test(String((e as Error)?.message)) ? 'Der er allerede en avis for den butik.' : errorText(e));
+    } finally {
+      setReading(null);
+    }
+  }
+
+  async function readOne(source: FlyerSource) {
+    if (!household) return;
+    setReading(source.id);
+    const result = await readFlyer(household.id, source.id);
+    setFlyerMessage(
+      result.ok ? `${result.count} tilbud fra ${source.store} er med i planen nu.` : `${source.store}: ${readErrorText(result.code)}`,
+    );
+    load();
+  }
+
+  async function onReadAll() {
+    if (!household) return;
+    setFlyerMessage(null);
+    let total = 0;
+    const problems: string[] = [];
+    for (const source of sources) {
+      setReading(source.id);
+      const result = await readFlyer(household.id, source.id);
+      if (result.ok) total += result.count;
+      else {
+        problems.push(`${source.store}: ${readErrorText(result.code)}`);
+        if (result.code === 'not_enabled') break;
+      }
+    }
+    setReading(null);
+    setFlyerMessage([total > 0 ? `${total} tilbud fra ugens aviser er hentet.` : null, ...problems].filter(Boolean).join('\n'));
+    load();
+  }
+
+  async function onRemoveSource(source: FlyerSource) {
+    try {
+      await removeFlyerSource(source.id);
+      load();
+    } catch (e) {
+      setFlyerMessage(errorText(e));
+    }
+  }
 
   async function onAdd() {
     if (!household) return;
@@ -103,12 +194,76 @@ export function Offers() {
   return (
     <Screen title="Tilbud">
       <ThemedText themeColor="textSecondary">
-        Tast ugens tilbud ind fra avisen eller butikken. Når I laver planen, vælger Madro oftere retter med varerne, og
-        ugen bliver billigere.
+        Madro læser ugens aviser fra jeres butikker og vælger oftere retter med varer på tilbud, så ugen bliver
+        billigere. I kan også taste et tilbud ind selv.
       </ThemedText>
+
+      <ThemedView type="card" style={styles.card}>
+        <ThemedText type="head">Ugens aviser</ThemedText>
+        {sources.length === 0 ? (
+          <ThemedText themeColor="textSecondary">
+            Gem et link til avisen for hver butik, I handler i. Madro læser den af sig selv, når der kommer en ny.
+          </ThemedText>
+        ) : (
+          sources.map((source) => (
+            <View key={source.id} style={styles.row}>
+              <View style={styles.grow}>
+                <ThemedText>{source.store}</ThemedText>
+                <ThemedText type="foot" themeColor="textSecondary">
+                  {reading === source.id ? 'Læser avisen …' : flyerStatusText(source)}
+                </ThemedText>
+              </View>
+              {canEdit && (
+                <Button
+                  title="Fjern"
+                  variant="secondary"
+                  accessibilityLabel={`Fjern avisen fra ${source.store}`}
+                  onPress={() => onRemoveSource(source)}
+                  disabled={reading !== null}
+                />
+              )}
+            </View>
+          ))
+        )}
+
+        {canEdit && sources.length > 0 && (
+          <Button title="Hent ugens tilbud nu" variant="secondary" onPress={onReadAll} loading={reading !== null && reading !== 'ny'} />
+        )}
+
+        {canEdit && (
+          <View style={styles.gap}>
+            <TextField label="Butik" value={sourceStore} onChangeText={setSourceStore} placeholder="Fx Rema 1000" />
+            <ChipRow>
+              {STORES.filter((s) => !sources.some((x) => x.store.toLowerCase() === s.toLowerCase())).map((s) => (
+                <Chip key={s} label={s} selected={sourceStore === s} onPress={() => setSourceStore(s)} />
+              ))}
+            </ChipRow>
+            <TextField
+              label="Link til butikkens avis"
+              value={sourceUrl}
+              onChangeText={setSourceUrl}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              placeholder="https://"
+            />
+            <ThemedText type="foot" themeColor="textSecondary">
+              Brug linket til avisen på butikkens egen side, gerne selve PDF’en. Madro gemmer kun vare, pris og periode.
+            </ThemedText>
+            <Button title="Gem avis" onPress={onAddSource} loading={reading === 'ny'} />
+          </View>
+        )}
+
+        {flyerMessage && (
+          <ThemedText accessibilityRole="alert" accessibilityLiveRegion="polite">
+            {flyerMessage}
+          </ThemedText>
+        )}
+      </ThemedView>
 
       {canEdit && (
         <ThemedView type="card" style={styles.card}>
+          <ThemedText type="head">Tast et tilbud selv</ThemedText>
           <TextField
             label="Vare"
             value={product}
@@ -152,7 +307,7 @@ export function Offers() {
           </View>
 
           {formError && <Notice>{formError}</Notice>}
-          <Button title="Gem tilbud" onPress={onAdd} loading={saving} />
+          <Button title="Gem tilbud" variant="secondary" onPress={onAdd} loading={saving} />
         </ThemedView>
       )}
 
@@ -171,9 +326,10 @@ export function Offers() {
                   {offer.normal_price ? ` (normalt ${kroner(offer.normal_price)})` : ''} ·{' '}
                   {offer.valid_from > today() ? `${shortDate(offer.valid_from)} til ` : 'til '}
                   {shortDate(offer.valid_to)}
+                  {offer.flyer_source_id ? ' · fra avisen' : ''}
                 </ThemedText>
               </View>
-              {canEdit && offer.source === 'family' && (
+              {canEdit && offer.source === 'family' && !offer.flyer_source_id && (
                 <Button
                   title="Fjern"
                   variant="secondary"
@@ -189,7 +345,7 @@ export function Offers() {
       {error && <Notice>{error}</Notice>}
 
       <ThemedText type="foot" themeColor="textSecondary">
-        Laver I planen igen efter at have tastet tilbud ind, kommer tilbuddene med.
+        Laver I planen igen efter nye tilbud, kommer tilbuddene med.
       </ThemedText>
     </Screen>
   );

@@ -1,8 +1,8 @@
 # Ugens tilbud i madplanen
 
-Status 2026-12-31: Silas har valgt "begge: start selv, licens senere".
-Familiens egne tilbud er bygget (se "Bygget nu"). Silas kontakter selv Tjek om
-en licens. Resten af dokumentet er det oprindelige forslag.
+Status 2027-01-01: Madro læser nu selv ugens aviser for testfamilien (se
+"Aviser læst af Madro" nederst). Silas har valgt "begge: start selv, licens
+senere" (2026-12-31) og kontakter selv Tjek om en licens.
 
 ## Bygget nu
 
@@ -94,3 +94,24 @@ gennemsnitspris i stedet for tabellen. Det kræver ingen licens.
 
 - ~~Hvilken vej til tilbudsdata~~ Besluttet: familiens egne nu, licens senere.
 - Om aftensmadens andel af madbudgettet (nu 50 %) skal kunne rettes af familien.
+
+## Aviser læst af Madro (2027-01-01)
+
+Arkitekturplanen, Silas godkendte 2026-10-23, siger: tilbud i version 1 med den
+nuværende metode, offentlige PDF-aviser læst af AI, kun fakta gemt, og licens
+eller juridisk vurdering, før andre familier kommer med. Det er bygget sådan:
+
+- Familien gemmer et link pr. butik (tabellen `flyer_sources`): selve PDF'en
+  eller den side på butikkens eget site, der linker til den.
+- Edge Function `read-flyer` henter avisen (samme SSRF-regler som
+  opskriftsimporten), lader Claude læse vare, pris, normalpris, enhed og periode
+  og gemmer kun sikre linjer som husstandens egne tilbud (`flyer_source_id` sat).
+  Usikre linjer ("3 for 50", "fra") springes over. En udløbet avis bruges ikke.
+- Appen læser aviser over tre dage gamle af sig selv, når Plan eller Tilbud
+  åbnes, og der er en knap "Hent ugens tilbud nu".
+- Spærre: funktionen svarer `not_enabled` til alle andre end dem i hemmeligheden
+  `FLYER_TESTERS` (e-mails eller husstands-id'er). Den åbnes først for andre
+  familier med en licens eller en juridisk vurdering.
+
+Aggregatorer (eTilbudsavis/Tjek, SparePosen, Tilbudsugen) læses ikke: deres
+samlinger er netop den slags database, § 71 beskytter.

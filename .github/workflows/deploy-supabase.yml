@@ -4,6 +4,7 @@ name: Udrul database
 # Kræver hemmelighederne SUPABASE_ACCESS_TOKEN, SUPABASE_PROJECT_REF og SUPABASE_DB_PASSWORD.
 # ANTHROPIC_API_KEY lægges som hemmelighed i Supabase til kvitteringslæsningen, hvis den findes.
 # SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID og _SECRET slår login med Google til, hvis begge findes.
+# FLYER_TESTERS (e-mails eller husstands-id'er, komma imellem) bestemmer, hvem der får læst tilbudsaviser.
 on:
   push:
     branches: [main]
@@ -28,6 +29,7 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID }}
       SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET: ${{ secrets.SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET }}
+      FLYER_TESTERS: ${{ secrets.FLYER_TESTERS }}
     steps:
       - uses: actions/checkout@v4
       - name: Spring over, hvis Supabase ikke er sat op endnu
@@ -67,6 +69,7 @@ jobs:
         run: |
           umask 077
           printf 'ANTHROPIC_API_KEY=%s\n' "$ANTHROPIC_API_KEY" > "$RUNNER_TEMP/secrets.env"
+          if [ -n "$FLYER_TESTERS" ]; then printf 'FLYER_TESTERS=%s\n' "$FLYER_TESTERS" >> "$RUNNER_TEMP/secrets.env"; fi
           supabase secrets set --env-file "$RUNNER_TEMP/secrets.env" --project-ref "$PROJECT_REF"
           rm "$RUNNER_TEMP/secrets.env"
       - name: Edge-funktioner
